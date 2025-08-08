@@ -1,0 +1,50 @@
+[
+  {
+    "id": "admin-001",
+    "name": "Admin Lumii",
+    "email": "admin@lumii.com",
+    "password": "admin123",
+    "role": "admin",
+    "isActive": true,
+    "createdAt": "2025-08-08T01:13:52.418Z",
+    "stats": {
+      "totalEntries": 0,
+      "currentStreak": 0,
+      "longestStreak": 0,
+      "averageMood": 0,
+      "totalExercises": 0
+    }
+  },
+  {
+    "id": "mod-001",
+    "name": "Moderador Teste",
+    "email": "mod@lumii.com",
+    "password": "mod123",
+    "role": "moderator",
+    "isActive": true,
+    "createdAt": "2025-08-08T01:13:52.418Z",
+    "stats": {
+      "totalEntries": 0,
+      "currentStreak": 0,
+      "longestStreak": 0,
+      "averageMood": 0,
+      "totalExercises": 0
+    }
+  },
+  {
+    "id": "user-001",
+    "name": "Usuário Teste",
+    "email": "user@lumii.com",
+    "password": "user123",
+    "role": "user",
+    "isActive": true,
+    "createdAt": "2025-08-08T01:13:52.418Z",
+    "stats": {
+      "totalEntries": 0,
+      "currentStreak": 0,
+      "longestStreak": 0,
+      "averageMood": 0,
+      "totalExercises": 0
+    }
+  }
+]

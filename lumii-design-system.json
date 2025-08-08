@@ -1,0 +1,308 @@
+{
+  "design_system": {
+    "name": "Lumii Mental Wellness Design System",
+    "version": "1.0.0",
+    "description": "A comprehensive design system for creating immersive mental wellness experiences with Lumii mascot aesthetics",
+    
+    "visual_identity": {
+      "brand_colors": {
+        "primary": {
+          "blue": "#00B4F0",
+          "blue_light": "#AEEFFF",
+          "blue_dark": "#0079B3"
+        },
+        "secondary": {
+          "background": "#F5F5F5",
+          "surface": "#FFFFFF",
+          "accent": "#4A90E2"
+        },
+        "text": {
+          "primary": "#1A1A1A",
+          "secondary": "#666666"
+        }
+      },
+      "typography": {
+        "primary_font": "system-ui, -apple-system, sans-serif",
+        "font_weights": {
+          "regular": 400,
+          "medium": 500,
+          "semibold": 600,
+          "bold": 700
+        },
+        "hierarchy": {
+          "hero_title": {
+            "size": "32px",
+            "weight": "bold",
+            "letter_spacing": "0.5px"
+          },
+          "section_title": {
+            "size": "20px",
+            "weight": "semibold"
+          },
+          "card_title": {
+            "size": "16px",
+            "weight": "medium"
+          },
+          "body": {
+            "size": "14px",
+            "weight": "regular"
+          },
+          "caption": {
+            "size": "12px",
+            "weight": "regular"
+          }
+        }
+      }
+    },
+
+    "layout_patterns": {
+      "mobile_structure": {
+        "screen_width": "375px",
+        "safe_area": {
+          "top": "44px",
+          "bottom": "83px"
+        },
+        "content_padding": "16px",
+        "section_spacing": "24px"
+      },
+      
+      "hero_section": {
+        "type": "centered_hero",
+        "height": "60vh",
+        "background": {
+          "type": "solid",
+          "color": "#F5F5F5"
+        },
+        "content_positioning": "center",
+        "mascot_animation": "gentle_bounce"
+      },
+
+      "grid_systems": {
+        "card_grid": {
+          "columns": 1,
+          "gap": "16px",
+          "aspect_ratio": "auto"
+        },
+        "mood_grid": {
+          "columns": 3,
+          "gap": "16px",
+          "aspect_ratio": "1:1"
+        }
+      }
+    },
+
+    "component_library": {
+      "navigation": {
+        "bottom_tab_bar": {
+          "height": "83px",
+          "background": "#FFFFFF",
+          "border_top": "1px solid #E5E5E5",
+          "items": {
+            "count": 4,
+            "spacing": "equal",
+            "active_color": "#00B4F0",
+            "inactive_color": "#666666",
+            "icon_size": "24px",
+            "label_size": "10px"
+          }
+        },
+        "top_header": {
+          "height": "60px",
+          "background": "#00B4F0",
+          "text_color": "#FFFFFF",
+          "logo_position": "center"
+        }
+      },
+
+      "cards": {
+        "mood_card": {
+          "border_radius": "16px",
+          "background": "#FFFFFF",
+          "shadow": "0 4px 12px rgba(0,180,240,0.1)",
+          "content_padding": "20px",
+          "hover_effect": "scale_105"
+        },
+        "exercise_card": {
+          "border_radius": "12px",
+          "background": "#FFFFFF",
+          "aspect_ratio": "auto",
+          "hover_effect": "scale_102"
+        },
+        "diary_card": {
+          "border_radius": "12px",
+          "background": "#FFFFFF",
+          "layout": "vertical",
+          "content_padding": "16px"
+        }
+      },
+
+      "buttons": {
+        "primary_cta": {
+          "background": "#00B4F0",
+          "color": "#FFFFFF",
+          "padding": "16px 32px",
+          "border_radius": "12px",
+          "font_weight": "bold",
+          "letter_spacing": "0.5px",
+          "hover_effect": "darken_10"
+        },
+        "secondary_button": {
+          "background": "transparent",
+          "color": "#00B4F0",
+          "border": "2px solid #00B4F0",
+          "padding": "12px 24px",
+          "border_radius": "12px"
+        },
+        "mood_button": {
+          "size": "60px",
+          "background": "transparent",
+          "border_radius": "50%",
+          "hover_effect": "scale_110"
+        }
+      },
+
+      "progress_indicators": {
+        "progress_bar": {
+          "height": "6px",
+          "background": "#E5E5E5",
+          "fill_color": "#00B4F0",
+          "border_radius": "3px"
+        },
+        "mood_indicator": {
+          "size": "12px",
+          "spacing": "8px",
+          "active_color": "#00B4F0",
+          "inactive_color": "#E5E5E5"
+        }
+      }
+    },
+
+    "content_patterns": {
+      "section_headers": {
+        "style": "centered",
+        "margin_bottom": "24px",
+        "font_size": "24px",
+        "font_weight": "bold",
+        "color": "#1A1A1A"
+      },
+      
+      "content_rows": {
+        "vertical_list": {
+          "item_height": "auto",
+          "item_spacing": "16px",
+          "padding_horizontal": "16px"
+        }
+      },
+
+      "media_presentation": {
+        "mascot_sizes": {
+          "small": "64px",
+          "medium": "96px",
+          "large": "128px"
+        },
+        "image_treatment": {
+          "border_radius": "16px",
+          "shadow": "0 4px 12px rgba(0,180,240,0.1)"
+        }
+      }
+    },
+
+    "interaction_patterns": {
+      "gestures": {
+        "tap": "immediate_response",
+        "swipe_horizontal": "page_navigation",
+        "pull_to_refresh": "content_reload"
+      },
+      
+      "animations": {
+        "page_transitions": {
+          "type": "fade_in",
+          "duration": "300ms",
+          "easing": "ease_out"
+        },
+        "card_interactions": {
+          "hover": "scale_105",
+          "tap": "scale_95",
+          "duration": "200ms"
+        },
+        "mascot_animations": {
+          "idle": "gentle_bounce",
+          "happy": "excited_bounce",
+          "sad": "gentle_sink"
+        }
+      }
+    },
+
+    "responsive_behavior": {
+      "breakpoints": {
+        "small": "320px",
+        "medium": "375px",
+        "large": "414px",
+        "extra_large": "428px"
+      },
+      
+      "scaling_rules": {
+        "typography": "scale_with_viewport",
+        "spacing": "maintain_proportions",
+        "touch_targets": "minimum_44px"
+      }
+    },
+
+    "accessibility": {
+      "color_contrast": {
+        "minimum_ratio": "4.5:1",
+        "text_on_light": "#1A1A1A",
+        "text_on_primary": "#FFFFFF"
+      },
+      "touch_targets": {
+        "minimum_size": "44px",
+        "spacing": "8px"
+      },
+      "focus_states": {
+        "outline_color": "#00B4F0",
+        "outline_width": "2px",
+        "outline_offset": "2px"
+      }
+    },
+
+    "light_theme_specifics": {
+      "background_hierarchy": {
+        "primary": "#F5F5F5",
+        "secondary": "#FFFFFF",
+        "tertiary": "#F8F9FA",
+        "elevated": "#FFFFFF"
+      },
+      "text_hierarchy": {
+        "primary": "#1A1A1A",
+        "secondary": "#666666",
+        "tertiary": "#999999",
+        "disabled": "#CCCCCC"
+      },
+      "shadow_effects": {
+        "subtle": "0 2px 4px rgba(0,0,0,0.1)",
+        "medium": "0 4px 12px rgba(0,180,240,0.1)",
+        "strong": "0 8px 24px rgba(0,0,0,0.15)"
+      }
+    },
+
+    "implementation_guidelines": {
+      "css_custom_properties": {
+        "use_css_variables": true,
+        "naming_convention": "--lumii-[category]-[property]-[variant]",
+        "example": "--lumii-color-primary-blue"
+      },
+      
+      "component_structure": {
+        "use_semantic_html": true,
+        "aria_labels": "required",
+        "keyboard_navigation": "full_support"
+      },
+      
+      "performance": {
+        "image_optimization": "webp_with_fallback",
+        "lazy_loading": "below_fold_content",
+        "critical_css": "inline_above_fold"
+      }
+    }
+  }
+} 
