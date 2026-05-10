@@ -1,9 +1,21 @@
 import React, { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
+import SettingsModal from './SettingsModal';
+import EditProfileModal from './EditProfileModal';
+import ChangePasswordModal from './ChangePasswordModal';
 
 const UserProfile = () => {
   const { user, logout } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const [showEditProfile, setShowEditProfile] = useState(false);
+  const [showChangePassword, setShowChangePassword] = useState(false);
+  const [toast, setToast] = useState({ message: '', type: '', visible: false });
+
+  function showToast(message, type = 'info') {
+    setToast({ message, type, visible: true });
+    setTimeout(() => setToast(t => ({ ...t, visible: false })), 3000);
+  }
 
   const handleLogout = () => {
     logout();
@@ -113,7 +125,7 @@ const UserProfile = () => {
             <div className="space-y-2">
               <button
                 onClick={() => {
-                  // TODO: Implementar página de configurações
+                  setShowSettings(true);
                   setIsOpen(false);
                 }}
                 className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
@@ -122,12 +134,21 @@ const UserProfile = () => {
               </button>
               <button
                 onClick={() => {
-                  // TODO: Implementar página de perfil
+                  setShowEditProfile(true);
                   setIsOpen(false);
                 }}
                 className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
               >
                 👤 Editar Perfil
+              </button>
+              <button
+                onClick={() => {
+                  setShowChangePassword(true);
+                  setIsOpen(false);
+                }}
+                className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
+              >
+                🔒 Alterar Senha
               </button>
               <hr className="my-2" />
               <button
@@ -147,6 +168,18 @@ const UserProfile = () => {
           className="fixed inset-0 z-40"
           onClick={() => setIsOpen(false)}
         />
+      )}
+      {/* Settings Modal */}
+      <SettingsModal isOpen={showSettings} onClose={() => setShowSettings(false)} />
+      {/* Edit Profile Modal */}
+      <EditProfileModal isOpen={showEditProfile} onClose={() => setShowEditProfile(false)} user={user} showToast={showToast} />
+      {/* Change Password Modal */}
+      <ChangePasswordModal isOpen={showChangePassword} onClose={() => setShowChangePassword(false)} showToast={showToast} />
+      {/* Toast Feedback */}
+      {toast.visible && (
+        <div className={`fixed top-4 left-1/2 transform -translate-x-1/2 z-50 px-6 py-3 rounded-lg shadow-lg text-white text-center transition-all ${toast.type === 'success' ? 'bg-green-600' : toast.type === 'error' ? 'bg-red-600' : 'bg-blue-600'}`}>
+          {toast.message}
+        </div>
       )}
     </div>
   );

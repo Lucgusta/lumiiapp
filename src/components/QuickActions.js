@@ -1,9 +1,11 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../contexts/AuthContext';
+import { LinearGradient } from 'expo-linear-gradient';
 
 const QuickActions = ({ onMoodSelect }) => {
-  const navigate = useNavigate();
+  const navigation = useNavigation();
   const { user } = useAuth();
 
   const handleAction = (action) => {
@@ -13,20 +15,20 @@ const QuickActions = ({ onMoodSelect }) => {
         if (onMoodSelect) {
           onMoodSelect();
         } else {
-          navigate('/diario');
+          navigation.navigate('Diario');
         }
         break;
       case 'exercise':
-        navigate('/exercicios');
+        navigation.navigate('Exercicios');
         break;
       case 'journal':
-        navigate('/diario');
+        navigation.navigate('Diario');
         break;
       case 'support':
-        navigate('/apoio');
+        navigation.navigate('Apoio');
         break;
       case 'tips':
-        navigate('/dicas');
+        navigation.navigate('Dicas');
         break;
       default:
         break;
@@ -38,7 +40,7 @@ const QuickActions = ({ onMoodSelect }) => {
       id: 'mood',
       title: 'Registrar Humor',
       icon: '😊',
-      color: 'from-blue-500 to-blue-600',
+      colors: ['#3B82F6', '#2563EB'],
       description: 'Como você está se sentindo hoje?',
       badge: user?.stats?.totalEntries > 0 ? `${user.stats.totalEntries} entradas` : null
     },
@@ -46,7 +48,7 @@ const QuickActions = ({ onMoodSelect }) => {
       id: 'exercise',
       title: 'Exercícios',
       icon: '💪',
-      color: 'from-green-500 to-green-600',
+      colors: ['#10B981', '#059669'],
       description: 'Atividades para relaxar e energizar',
       badge: user?.stats?.totalExercises > 0 ? `${user.stats.totalExercises} completados` : null
     },
@@ -54,7 +56,7 @@ const QuickActions = ({ onMoodSelect }) => {
       id: 'journal',
       title: 'Diário',
       icon: '📝',
-      color: 'from-purple-500 to-purple-600',
+      colors: ['#8B5CF6', '#7C3AED'],
       description: 'Reflita sobre seu dia',
       badge: user?.stats?.currentStreak > 0 ? `${user.stats.currentStreak} dias seguidos` : null
     },
@@ -62,7 +64,7 @@ const QuickActions = ({ onMoodSelect }) => {
       id: 'support',
       title: 'Apoio',
       icon: '🤝',
-      color: 'from-orange-500 to-orange-600',
+      colors: ['#F97316', '#EA580C'],
       description: 'Conecte-se com outros',
       badge: null
     },
@@ -70,40 +72,107 @@ const QuickActions = ({ onMoodSelect }) => {
       id: 'tips',
       title: 'Dicas',
       icon: '💡',
-      color: 'from-yellow-500 to-yellow-600',
+      colors: ['#F59E0B', '#D97706'],
       description: 'Dicas para bem-estar mental',
       badge: null
     }
   ];
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+    <View style={styles.container}>
       {getQuickActions().map((action) => (
-        <button
+        <TouchableOpacity
           key={action.id}
-          onClick={() => handleAction(action)}
-          className="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition-all duration-200 border border-gray-100 hover:border-gray-200 group relative"
+          onPress={() => handleAction(action)}
+          style={styles.actionButton}
         >
-          <div className={`w-12 h-12 bg-gradient-to-r ${action.color} rounded-lg flex items-center justify-center text-2xl mb-3 group-hover:scale-110 transition-transform`}>
-            {action.icon}
-          </div>
-          <h3 className="font-semibold text-gray-900 text-sm mb-1">
+          <LinearGradient
+            colors={action.colors}
+            style={styles.iconContainer}
+          >
+            <Text style={styles.icon}>{action.icon}</Text>
+          </LinearGradient>
+          <Text style={styles.title}>
             {action.title}
-          </h3>
-          <p className="text-xs text-gray-600 mb-2">
+          </Text>
+          <Text style={styles.description}>
             {action.description}
-          </p>
+          </Text>
           {action.badge && (
-            <div className="absolute top-2 right-2">
-              <span className="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full">
+            <View style={styles.badgeContainer}>
+              <Text style={styles.badgeText}>
                 {action.badge}
-              </span>
-            </div>
+              </Text>
+            </View>
           )}
-        </button>
+        </TouchableOpacity>
       ))}
-    </div>
+    </View>
   );
 };
+
+const styles = StyleSheet.create({
+  container: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 16,
+  },
+  actionButton: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    padding: 16,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 1,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+    borderWidth: 1,
+    borderColor: '#F3F4F6',
+    flex: 1,
+    minWidth: 120,
+    alignItems: 'center',
+  },
+  iconContainer: {
+    width: 48,
+    height: 48,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  icon: {
+    fontSize: 24,
+  },
+  title: {
+    fontWeight: '600',
+    color: '#1F2937',
+    fontSize: 14,
+    marginBottom: 4,
+    textAlign: 'center',
+  },
+  description: {
+    fontSize: 12,
+    color: '#6B7280',
+    marginBottom: 8,
+    textAlign: 'center',
+    lineHeight: 16,
+  },
+  badgeContainer: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    backgroundColor: '#DBEAFE',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  badgeText: {
+    color: '#1E40AF',
+    fontSize: 12,
+  },
+});
 
 export default QuickActions;

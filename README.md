@@ -7,17 +7,21 @@ Uma aplicação moderna e completa para rastreamento de humor, bem-estar e exerc
 ### 🎯 **Principais Features**
 - 📊 **Rastreamento de Humor** - Registre e visualize seus humores ao longo do tempo
 - 💪 **Gerenciamento de Exercícios** - Acompanhe suas atividades físicas
-- 🏆 **Sistema de Gamificação** - Conquistas, XP e níveis
+- 🎯 **Sistema de Metas** - Defina e acompanhe objetivos personalizados
+- 💡 **Insights Inteligentes** - Análises semanais baseadas em seus padrões
+- 🏆 **Sistema de Recompensas** - Gamificação completa com níveis e pontos
 - 🤖 **Análise por IA** - Insights inteligentes sobre seus padrões
-- 🔔 **Sistema de Notificações** - Lembretes e acompanhamento
+- 🔔 **Notificações Inteligentes** - Lembretes contextuais e personalizados
 - 🎨 **Personalização de Temas** - Interface totalmente customizável
 - 🔐 **Sistema de Autenticação** - Login seguro com diferentes níveis de acesso
 
 ### 📱 **Interface & UX**
-- 📱 Design responsivo e moderno
+- 📱 Design responsivo e moderno com Tailwind CSS
 - 🌙 Temas claro/escuro personalizáveis
 - 📊 Gráficos interativos (linha, calendário, radar)
-- 🎮 Interface gamificada com conquistas
+- 🎯 Dashboard com 9 abas organizadas logicamente
+- 🎮 Interface gamificada com sistema de recompensas
+- 💡 Insights visuais e notificações inteligentes
 - 🗣️ Suporte a comandos de voz
 - 📍 Recursos baseados em localização
 
@@ -85,6 +89,11 @@ npm run seed:mock
 lumiiapp/
 ├── src/                    # Frontend React
 │   ├── components/         # Componentes reutilizáveis
+│   │   ├── GoalSystem.js   # Sistema de metas e objetivos
+│   │   ├── WeeklyInsights.js # Insights semanais inteligentes
+│   │   ├── RewardSystem.js # Sistema de recompensas e gamificação
+│   │   ├── Dashboard.js    # Dashboard principal com 9 abas
+│   │   └── ...            # Outros componentes
 │   ├── contexts/          # Context providers
 │   ├── pages/             # Páginas da aplicação
 │   └── types/             # Definições TypeScript
@@ -123,4 +132,4 @@ Este projeto está sob a licença MIT. Veja o arquivo `LICENSE` para mais detalh
 
 ---
 
-⭐ **Deixe uma estrela se este projeto te ajudou!**
+⭐ **Deixe uma estrela se este projeto te ajudou!**# lumiiapp

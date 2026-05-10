@@ -12,15 +12,15 @@ export default function Header({ title }) {
 
   return (
     <>
-      <header className={`${themeClasses.surface} ${themeClasses.divider} border-b px-4 py-3`}>
-        <div className="max-w-2xl mx-auto flex items-center justify-between">
+      <header className={`${themeClasses.surface} ${themeClasses.divider} border-b px-4 py-3 shadow-md rounded-b-2xl transition-all duration-200`}>
+        <div className="max-w-2xl mx-auto flex items-center justify-between flex-wrap gap-2 sm:gap-4">
           <div className="flex items-center gap-3">
             <img 
               src="/lumii-mascote.svg" 
               alt="Lumii" 
               className="w-8 h-8 drop-shadow-sm" 
             />
-            <h1 className={`text-xl font-bold ${themeClasses.text.includes('text-blue') ? 'text-blue-600' : 'text-purple-600'}`}>{title}</h1>
+            <h1 className={`text-xl font-bold tracking-tight ${themeClasses.text.includes('text-blue') ? 'text-blue-600' : 'text-purple-600'} drop-shadow-sm`}>{title}</h1>
           </div>
           
           <div className="flex items-center gap-2">

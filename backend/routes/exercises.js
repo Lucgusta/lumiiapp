@@ -186,31 +186,6 @@ router.get('/', auth, async (req, res) => {
   }
 });
 
-// @route   GET /api/exercises/:id
-// @desc    Obter exercício específico
-// @access  Private
-router.get('/:id', auth, async (req, res) => {
-  try {
-    const exercise = exercises.find(ex => ex.id === parseInt(req.params.id));
-
-    if (!exercise) {
-      return res.status(404).json({
-        error: 'Exercício não encontrado'
-      });
-    }
-
-    res.json({
-      exercise
-    });
-
-  } catch (error) {
-    console.error('Erro ao obter exercício:', error);
-    res.status(500).json({
-      error: 'Erro interno do servidor'
-    });
-  }
-});
-
 // @route   GET /api/exercises/categories
 // @desc    Obter categorias de exercícios
 // @access  Private
@@ -291,6 +266,31 @@ router.get('/random', auth, async (req, res) => {
 
   } catch (error) {
     console.error('Erro ao obter exercício aleatório:', error);
+    res.status(500).json({
+      error: 'Erro interno do servidor'
+    });
+  }
+});
+
+// @route   GET /api/exercises/:id
+// @desc    Obter exercício específico
+// @access  Private
+router.get('/:id', auth, async (req, res) => {
+  try {
+    const exercise = exercises.find(ex => ex.id === parseInt(req.params.id));
+
+    if (!exercise) {
+      return res.status(404).json({
+        error: 'Exercício não encontrado'
+      });
+    }
+
+    res.json({
+      exercise
+    });
+
+  } catch (error) {
+    console.error('Erro ao obter exercício:', error);
     res.status(500).json({
       error: 'Erro interno do servidor'
     });

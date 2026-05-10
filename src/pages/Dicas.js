@@ -1,4 +1,13 @@
 import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  ScrollView,
+  TouchableOpacity,
+  SafeAreaView,
+  StyleSheet,
+  Modal,
+} from 'react-native';
 import Header from '../components/Header';
 
 const TIPS_CATEGORIES = [
@@ -6,7 +15,7 @@ const TIPS_CATEGORIES = [
     id: 'daily',
     name: 'Dicas Diárias',
     icon: '🌟',
-    color: 'bg-yellow-500',
+    color: '#F59E0B',
     tips: [
       {
         title: 'Respiração Matinal',
@@ -49,7 +58,7 @@ const TIPS_CATEGORIES = [
     id: 'work',
     name: 'Trabalho e Produtividade',
     icon: '💼',
-    color: 'bg-blue-500',
+    color: '#3B82F6',
     tips: [
       {
         title: 'Técnica Pomodoro',
@@ -92,7 +101,7 @@ const TIPS_CATEGORIES = [
     id: 'sleep',
     name: 'Sono e Descanso',
     icon: '😴',
-    color: 'bg-purple-500',
+    color: '#8B5CF6',
     tips: [
       {
         title: 'Rotina Noturna',
@@ -135,7 +144,7 @@ const TIPS_CATEGORIES = [
     id: 'social',
     name: 'Conexões Sociais',
     icon: '👥',
-    color: 'bg-green-500',
+    color: '#10B981',
     tips: [
       {
         title: 'Conversa Significativa',
@@ -190,130 +199,380 @@ export default function Dicas() {
     : TIPS_CATEGORIES.filter(cat => cat.id === selectedCategory);
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <SafeAreaView style={styles.container}>
       <Header title="Dicas de Bem-estar" />
-      <main className="flex-1 p-4">
-        <div className="max-w-2xl mx-auto">
-          <div className="mb-6">
-            <h2 className="text-2xl font-bold text-text-primary mb-2">Dicas para sua Saúde Mental</h2>
-            <p className="text-text-secondary">
+      <ScrollView style={styles.main} showsVerticalScrollIndicator={false}>
+        <View style={styles.content}>
+          <View style={styles.header}>
+            <Text style={styles.title}>Dicas para sua Saúde Mental</Text>
+            <Text style={styles.subtitle}>
               Estratégias práticas e científicas para melhorar seu bem-estar diário
-            </p>
-          </div>
+            </Text>
+          </View>
 
           {/* Category Filter */}
-          <div className="bg-surface rounded-lg p-4 shadow-sm border border-gray-100 mb-6">
-            <h3 className="font-semibold text-text-primary mb-3">Categorias</h3>
-            <div className="flex flex-wrap gap-2">
+          <View style={styles.filtersCard}>
+            <Text style={styles.filtersTitle}>Categorias</Text>
+            <View style={styles.categoriesContainer}>
               {categories.map((category) => (
-                <button
+                <TouchableOpacity
                   key={category.id}
-                  onClick={() => setSelectedCategory(category.id)}
-                  className={`px-4 py-2 rounded-full text-sm transition-colors ${
-                    selectedCategory === category.id
-                      ? 'bg-primary text-white'
-                      : 'bg-gray-100 text-text-secondary hover:bg-gray-200'
-                  }`}
+                  onPress={() => setSelectedCategory(category.id)}
+                  style={[
+                    styles.categoryButton,
+                    selectedCategory === category.id && styles.categoryButtonActive
+                  ]}
                 >
-                  <span className="mr-1">{category.icon}</span>
-                  {category.name}
-                </button>
+                  <Text style={styles.categoryIcon}>{category.icon}</Text>
+                  <Text style={[
+                    styles.categoryText,
+                    selectedCategory === category.id && styles.categoryTextActive
+                  ]}>
+                    {category.name}
+                  </Text>
+                </TouchableOpacity>
               ))}
-            </div>
-          </div>
+            </View>
+          </View>
 
           {/* Tips List */}
-          <div className="space-y-6">
+          <View style={styles.tipsList}>
             {filteredCategories.map((category) => (
-              <div key={category.id} className="bg-surface rounded-lg shadow-sm border border-gray-100">
-                <div className="p-6 border-b border-gray-100">
-                  <div className="flex items-center gap-3">
-                    <div className={`w-10 h-10 ${category.color} text-white rounded-full flex items-center justify-center`}>
-                      <span className="text-lg">{category.icon}</span>
-                    </div>
-                    <div>
-                      <h3 className="text-lg font-semibold text-text-primary">{category.name}</h3>
-                      <p className="text-sm text-text-secondary">{category.tips.length} dicas disponíveis</p>
-                    </div>
-                  </div>
-                </div>
+              <View key={category.id} style={styles.categoryCard}>
+                <View style={styles.categoryHeader}>
+                  <View style={styles.categoryIconContainer}>
+                    <View style={[styles.categoryIconBackground, { backgroundColor: category.color }]}>
+                      <Text style={styles.categoryIconText}>{category.icon}</Text>
+                    </View>
+                  </View>
+                  <View style={styles.categoryInfo}>
+                    <Text style={styles.categoryName}>{category.name}</Text>
+                    <Text style={styles.categoryCount}>{category.tips.length} dicas disponíveis</Text>
+                  </View>
+                </View>
                 
-                <div className="p-6">
-                  <div className="grid gap-4">
-                    {category.tips.map((tip, idx) => (
-                      <div 
-                        key={idx} 
-                        className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow cursor-pointer"
-                        onClick={() => setSelectedTip(tip)}
-                      >
-                        <div className="flex justify-between items-start mb-2">
-                          <h4 className="font-medium text-text-primary">{tip.title}</h4>
-                          <div className="flex gap-2">
-                            <span className="text-xs bg-blue-50 text-blue-600 px-2 py-1 rounded-full">
-                              {tip.difficulty}
-                            </span>
-                            <span className="text-xs bg-green-50 text-green-600 px-2 py-1 rounded-full">
-                              {tip.duration}
-                            </span>
-                          </div>
-                        </div>
-                        <p className="text-sm text-text-secondary mb-3">{tip.description}</p>
-                        <button className="text-primary hover:underline text-sm">
-                          Ver detalhes →
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
+                <View style={styles.tipsContainer}>
+                  {category.tips.map((tip, idx) => (
+                    <TouchableOpacity 
+                      key={idx} 
+                      style={styles.tipCard}
+                      onPress={() => setSelectedTip(tip)}
+                    >
+                      <View style={styles.tipHeader}>
+                        <Text style={styles.tipTitle}>{tip.title}</Text>
+                        <View style={styles.tipBadges}>
+                          <View style={styles.badge}>
+                            <Text style={styles.badgeText}>{tip.difficulty}</Text>
+                          </View>
+                          <View style={styles.badge}>
+                            <Text style={styles.badgeText}>{tip.duration}</Text>
+                          </View>
+                        </View>
+                      </View>
+                      <Text style={styles.tipDescription}>{tip.description}</Text>
+                      <Text style={styles.tipLink}>Ver detalhes →</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
             ))}
-          </div>
-        </div>
+          </View>
+        </View>
 
         {/* Tip Modal */}
-        {selectedTip && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-surface rounded-lg shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto">
-              <div className="p-6">
-                <div className="flex justify-between items-start mb-4">
-                  <h2 className="text-xl font-semibold text-text-primary">{selectedTip.title}</h2>
-                  <button
-                    onClick={() => setSelectedTip(null)}
-                    className="text-text-secondary hover:text-text-primary transition-colors"
-                  >
-                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                  </button>
-                </div>
-                
-                <div className="mb-4">
-                  <p className="text-text-secondary mb-4">{selectedTip.description}</p>
-                  <div className="bg-gray-50 p-4 rounded-lg">
-                    <p className="text-sm text-text-primary whitespace-pre-line">{selectedTip.content}</p>
-                  </div>
-                </div>
-                
-                <div className="flex gap-2 mb-4">
-                  <span className="text-xs bg-blue-50 text-blue-600 px-2 py-1 rounded-full">
-                    Dificuldade: {selectedTip.difficulty}
-                  </span>
-                  <span className="text-xs bg-green-50 text-green-600 px-2 py-1 rounded-full">
-                    Duração: {selectedTip.duration}
-                  </span>
-                </div>
-                
-                <button
-                  onClick={() => setSelectedTip(null)}
-                  className="w-full bg-primary text-white py-2 rounded-lg hover:bg-primary-dark transition-colors"
+        <Modal
+          visible={selectedTip !== null}
+          transparent={true}
+          animationType="fade"
+          onRequestClose={() => setSelectedTip(null)}
+        >
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalContent}>
+              <View style={styles.modalHeader}>
+                <Text style={styles.modalTitle}>{selectedTip?.title}</Text>
+                <TouchableOpacity
+                  onPress={() => setSelectedTip(null)}
+                  style={styles.closeButton}
                 >
-                  Entendi!
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-      </main>
-    </div>
+                  <Text style={styles.closeButtonText}>✕</Text>
+                </TouchableOpacity>
+              </View>
+              
+              <View style={styles.modalBody}>
+                <Text style={styles.modalDescription}>{selectedTip?.description}</Text>
+                <View style={styles.modalContentBox}>
+                  <Text style={styles.modalContentText}>{selectedTip?.content}</Text>
+                </View>
+              </View>
+              
+              <View style={styles.modalBadges}>
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>Dificuldade: {selectedTip?.difficulty}</Text>
+                </View>
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>Duração: {selectedTip?.duration}</Text>
+                </View>
+              </View>
+              
+              <TouchableOpacity
+                onPress={() => setSelectedTip(null)}
+                style={styles.modalButton}
+              >
+                <Text style={styles.modalButtonText}>Entendi!</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
+      </ScrollView>
+    </SafeAreaView>
   );
-} 
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#F8FAFC',
+  },
+  main: {
+    flex: 1,
+  },
+  content: {
+    padding: 16,
+    maxWidth: 600,
+    alignSelf: 'center',
+    width: '100%',
+  },
+  header: {
+    marginBottom: 24,
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#1F2937',
+    marginBottom: 8,
+  },
+  subtitle: {
+    fontSize: 16,
+    color: '#6B7280',
+  },
+  filtersCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 24,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 1,
+    },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 2,
+    borderWidth: 1,
+    borderColor: '#F3F4F6',
+  },
+  filtersTitle: {
+    fontWeight: '600',
+    color: '#1F2937',
+    marginBottom: 12,
+  },
+  categoriesContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  categoryButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor: '#F3F4F6',
+  },
+  categoryButtonActive: {
+    backgroundColor: '#3B82F6',
+  },
+  categoryIcon: {
+    fontSize: 16,
+    marginRight: 4,
+  },
+  categoryText: {
+    fontSize: 14,
+    color: '#6B7280',
+  },
+  categoryTextActive: {
+    color: '#FFFFFF',
+  },
+  tipsList: {
+    gap: 24,
+  },
+  categoryCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 1,
+    },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 2,
+    borderWidth: 1,
+    borderColor: '#F3F4F6',
+  },
+  categoryHeader: {
+    padding: 24,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F3F4F6',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  categoryIconContainer: {
+    width: 40,
+    height: 40,
+  },
+  categoryIconBackground: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  categoryIconText: {
+    fontSize: 18,
+    color: '#FFFFFF',
+  },
+  categoryInfo: {
+    flex: 1,
+  },
+  categoryName: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#1F2937',
+  },
+  categoryCount: {
+    fontSize: 14,
+    color: '#6B7280',
+  },
+  tipsContainer: {
+    padding: 24,
+    gap: 16,
+  },
+  tipCard: {
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    borderRadius: 8,
+    padding: 16,
+  },
+  tipHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 8,
+  },
+  tipTitle: {
+    fontWeight: '500',
+    color: '#1F2937',
+    flex: 1,
+    marginRight: 8,
+  },
+  tipBadges: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  badge: {
+    backgroundColor: '#EBF8FF',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  badgeText: {
+    fontSize: 12,
+    color: '#1E40AF',
+  },
+  tipDescription: {
+    fontSize: 14,
+    color: '#6B7280',
+    marginBottom: 12,
+  },
+  tipLink: {
+    color: '#3B82F6',
+    fontSize: 14,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 16,
+  },
+  modalContent: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    maxWidth: 400,
+    width: '100%',
+    maxHeight: '90%',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    padding: 24,
+    paddingBottom: 16,
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: '600',
+    color: '#1F2937',
+    flex: 1,
+    marginRight: 16,
+  },
+  closeButton: {
+    width: 24,
+    height: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  closeButtonText: {
+    fontSize: 18,
+    color: '#6B7280',
+  },
+  modalBody: {
+    paddingHorizontal: 24,
+    paddingBottom: 16,
+  },
+  modalDescription: {
+    color: '#6B7280',
+    marginBottom: 16,
+  },
+  modalContentBox: {
+    backgroundColor: '#F9FAFB',
+    padding: 16,
+    borderRadius: 8,
+  },
+  modalContentText: {
+    fontSize: 14,
+    color: '#1F2937',
+    lineHeight: 20,
+  },
+  modalBadges: {
+    flexDirection: 'row',
+    gap: 8,
+    paddingHorizontal: 24,
+    marginBottom: 16,
+  },
+  modalButton: {
+    backgroundColor: '#3B82F6',
+    paddingVertical: 12,
+    marginHorizontal: 24,
+    marginBottom: 24,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  modalButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '500',
+  },
+}); 

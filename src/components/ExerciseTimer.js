@@ -1,448 +1,867 @@
-import React, { useState, useEffect } from 'react';
-import { ExerciseAnimation } from './ExerciseAnimations';
-import ExerciseCompletion from './ExerciseCompletion';
-import AudioControls from './AudioControls';
-import audioManager from '../utils/audioManager';
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  Modal,
+  TextInput,
+  ScrollView,
+  Dimensions,
+  Animated,
+  Alert,
+  Vibration,
+} from 'react-native';
+import storageService from '../services/storageService';
 
-export default function ExerciseTimer({ exercise, onComplete }) {
-  const [timeLeft, setTimeLeft] = useState(exercise.duration * 60); // Converter para segundos
-  const [isActive, setIsActive] = useState(false);
-  const [currentStep, setCurrentStep] = useState(0);
-  const [showInstructions, setShowInstructions] = useState(true);
-  const [showBenefits, setShowBenefits] = useState(false);
-  const [showCompletion, setShowCompletion] = useState(false);
-  
-  // Estados de áudio
-  const [isAudioEnabled, setIsAudioEnabled] = useState(true);
-  const [currentVolume, setCurrentVolume] = useState(0.7);
-  const [selectedSound, setSelectedSound] = useState('nature');
+const { width, height } = Dimensions.get('window');
 
-  // Estados de performance e feedback
-  const [performanceStats, setPerformanceStats] = useState(null);
-  const [userFeedback, setUserFeedback] = useState(null);
-  const [exerciseQuality, setExerciseQuality] = useState(0);
-  const [sessionStartTime, setSessionStartTime] = useState(null);
+const ExerciseTimer = () => {
+  const [isRunning, setIsRunning] = useState(false);
+  const [timeLeft, setTimeLeft] = useState(0);
+  const [totalTime, setTotalTime] = useState(0);
+  const [exerciseName, setExerciseName] = useState('');
+  const [showSettings, setShowSettings] = useState(false);
+  const [showFeedback, setShowFeedback] = useState(false);
+  const [feedback, setFeedback] = useState('');
+  const [exerciseHistory, setExerciseHistory] = useState([]);
+  const [currentExercise, setCurrentExercise] = useState(null);
+  const [showExerciseList, setShowExerciseList] = useState(false);
 
-  const steps = exercise.steps || [
-    'Sente-se confortavelmente',
-    'Feche os olhos',
-    'Respire fundo pelo nariz',
-    'Expire devagar pela boca',
-    'Repita o processo'
+  const intervalRef = useRef(null);
+  const animationRef = useRef(new Animated.Value(0));
+
+  // Exercícios pré-definidos
+  const predefinedExercises = [
+    { name: 'Corrida', duration: 1800, type: 'cardio' }, // 30 min
+    { name: 'Caminhada', duration: 2700, type: 'cardio' }, // 45 min
+    { name: 'Yoga', duration: 1800, type: 'flexibility' }, // 30 min
+    { name: 'Meditação', duration: 900, type: 'mindfulness' }, // 15 min
+    { name: 'Alongamento', duration: 600, type: 'flexibility' }, // 10 min
+    { name: 'HIIT', duration: 1200, type: 'strength' }, // 20 min
+    { name: 'Pilates', duration: 1800, type: 'strength' }, // 30 min
+    { name: 'Dança', duration: 1500, type: 'cardio' }, // 25 min
   ];
 
-  // Inicializar AudioManager e monitorar performance
+  // Carregar histórico de exercícios
   useEffect(() => {
-    audioManager.init();
-    
-    // Monitorar performance periodicamente
-    const performanceInterval = setInterval(() => {
-      if (audioManager) {
-        setPerformanceStats(audioManager.getPerformanceStats());
-      }
-    }, 5000); // A cada 5 segundos
-    
-    // Cleanup ao desmontar componente
-    return () => {
-      audioManager.stopAllAudio();
-      clearInterval(performanceInterval);
-    };
+    loadExerciseHistory();
   }, []);
 
-  useEffect(() => {
-    let interval = null;
-    if (isActive && timeLeft > 0) {
-      interval = setInterval(() => {
-        setTimeLeft(timeLeft - 1);
-        
-        // Avançar para o próximo passo baseado no tempo
-        const stepDuration = (exercise.duration * 60) / steps.length;
-        const newStep = Math.floor(((exercise.duration * 60) - timeLeft + 1) / stepDuration);
-        if (newStep !== currentStep && newStep < steps.length) {
-          setCurrentStep(newStep);
-          // Tocar som de transição ao mudar de passo
-          if (isAudioEnabled) {
-            audioManager.playInterfaceSound('transition');
-          }
-        }
-      }, 1000);
-    } else if (timeLeft === 0) {
-      setIsActive(false);
-      setShowCompletion(true);
+  const loadExerciseHistory = async () => {
+    try {
+      const savedHistory = await storageService.getItem('exerciseHistory', []);
+      setExerciseHistory(savedHistory);
+    } catch (error) {
+      console.error('Erro ao carregar histórico de exercícios:', error);
+    }
+  };
+
+  // Salvar histórico de exercícios
+  const saveExerciseHistory = async (newHistory) => {
+    try {
+      await storageService.setItem('exerciseHistory', newHistory);
+    } catch (error) {
+      console.error('Erro ao salvar histórico de exercícios:', error);
+    }
+  };
+
+  // Salvar feedback do exercício
+  const saveExerciseFeedback = async (exerciseData, feedbackText) => {
+    try {
+      const existingFeedback = await storageService.getItem('exerciseFeedback', []);
+      const newFeedback = {
+        id: Date.now().toString(),
+        exercise: exerciseData,
+        feedback: feedbackText,
+        timestamp: new Date().toISOString(),
+      };
       
-      // Tocar som de conclusão
-      if (isAudioEnabled) {
-        audioManager.playCompletionSound();
-        audioManager.stopBackgroundSound();
-      }
+      const updatedFeedback = [...existingFeedback, newFeedback];
+      await storageService.setItem('exerciseFeedback', updatedFeedback);
+    } catch (error) {
+      console.error('Erro ao salvar feedback:', error);
     }
-    return () => clearInterval(interval);
-  }, [isActive, timeLeft, onComplete, currentStep, exercise.duration, steps.length, isAudioEnabled]);
-
-  // Handlers de áudio
-  const handleSoundChange = (soundId) => {
-    setSelectedSound(soundId);
   };
 
-  const handleVolumeChange = (volume) => {
-    setCurrentVolume(volume);
+  // Iniciar exercício
+  const startExercise = (exercise) => {
+    setCurrentExercise(exercise);
+    setExerciseName(exercise.name);
+    setTotalTime(exercise.duration);
+    setTimeLeft(exercise.duration);
+    setIsRunning(true);
+    setShowExerciseList(false);
+    
+    // Iniciar animação
+    startAnimation();
+    
+    // Iniciar timer
+    intervalRef.current = setInterval(() => {
+      setTimeLeft((prevTime) => {
+        if (prevTime <= 1) {
+          completeExercise();
+          return 0;
+        }
+        return prevTime - 1;
+      });
+    }, 1000);
   };
 
-  const handleAudioToggle = (enabled) => {
-    setIsAudioEnabled(enabled);
+  // Pausar exercício
+  const pauseExercise = () => {
+    setIsRunning(false);
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+    }
+    pauseAnimation();
   };
 
-  function startTimer() {
-    // Tocar som de clique
-    if (isAudioEnabled) {
-      audioManager.playInterfaceSound('buttonClick');
-    }
-    
-    setIsActive(true);
-    setShowInstructions(false);
-    setSessionStartTime(Date.now());
-    
-    // Iniciar áudio
-    if (isAudioEnabled) {
-      audioManager.playBackgroundSound(selectedSound);
-      audioManager.playExerciseGuide(exercise.title, exercise.duration);
-    }
-  }
-
-  // Calcular qualidade do exercício baseado em vários fatores
-  const calculateExerciseQuality = () => {
-    if (!sessionStartTime) return 0;
-    
-    const sessionDuration = Date.now() - sessionStartTime;
-    const expectedDuration = exercise.duration * 60 * 1000; // em milissegundos
-    const completionRate = Math.min(sessionDuration / expectedDuration, 1);
-    
-    // Fatores que influenciam a qualidade
-    let quality = completionRate * 100; // Base: taxa de conclusão
-    
-    // Bônus por performance de áudio
-    if (performanceStats && performanceStats.isInitialized) {
-      quality += 10;
-    }
-    
-    // Bônus por feedback positivo do usuário
-    if (userFeedback === 'positive') {
-      quality += 15;
-    } else if (userFeedback === 'neutral') {
-      quality += 5;
-    }
-    
-    // Penalidade por interrupções
-    const interruptions = Math.max(0, (expectedDuration - sessionDuration) / 1000);
-    if (interruptions > 30) { // Mais de 30 segundos de interrupção
-      quality -= Math.min(20, interruptions / 10);
-    }
-    
-    return Math.max(0, Math.min(100, quality));
+  // Retomar exercício
+  const resumeExercise = () => {
+    setIsRunning(true);
+    intervalRef.current = setInterval(() => {
+      setTimeLeft((prevTime) => {
+        if (prevTime <= 1) {
+          completeExercise();
+          return 0;
+        }
+        return prevTime - 1;
+      });
+    }, 1000);
+    resumeAnimation();
   };
 
-  // Coletar feedback do usuário
-  const handleUserFeedback = (feedback) => {
-    setUserFeedback(feedback);
-    setExerciseQuality(calculateExerciseQuality());
+  // Parar exercício
+  const stopExercise = () => {
+    Alert.alert(
+      'Parar Exercício',
+      'Tem certeza que deseja parar este exercício?',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Parar',
+          style: 'destructive',
+          onPress: () => {
+            setIsRunning(false);
+            setTimeLeft(0);
+            if (intervalRef.current) {
+              clearInterval(intervalRef.current);
+            }
+            stopAnimation();
+            setCurrentExercise(null);
+          },
+        },
+      ]
+    );
+  };
+
+  // Completar exercício
+  const completeExercise = () => {
+    setIsRunning(false);
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+    }
+    stopAnimation();
     
-    // Salvar feedback no localStorage
-    const feedbackData = {
-      exerciseId: exercise.id,
-      feedback: feedback,
-      timestamp: new Date().toISOString(),
-      quality: calculateExerciseQuality()
+    // Vibrar para notificar
+    Vibration.vibrate([500, 200, 500]);
+    
+    // Adicionar ao histórico
+    const exerciseRecord = {
+      id: Date.now().toString(),
+      name: exerciseName,
+      duration: totalTime,
+      completedAt: new Date().toISOString(),
+      type: currentExercise?.type || 'custom',
     };
     
-    try {
-      const existingFeedback = JSON.parse(localStorage.getItem('exerciseFeedback') || '[]');
-      existingFeedback.push(feedbackData);
-      localStorage.setItem('exerciseFeedback', JSON.stringify(existingFeedback));
-    } catch (error) {
-      console.warn('Erro ao salvar feedback:', error);
+    const updatedHistory = [exerciseRecord, ...exerciseHistory];
+    setExerciseHistory(updatedHistory);
+    saveExerciseHistory(updatedHistory);
+    
+    // Mostrar modal de feedback
+    setShowFeedback(true);
+    
+    // Resetar estado
+    setCurrentExercise(null);
+    setExerciseName('');
+    setTotalTime(0);
+    setTimeLeft(0);
+  };
+
+  // Iniciar animação
+  const startAnimation = () => {
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(animationRef.current, {
+          toValue: 1,
+          duration: 2000,
+          useNativeDriver: true,
+        }),
+        Animated.timing(animationRef.current, {
+          toValue: 0,
+          duration: 2000,
+          useNativeDriver: true,
+        }),
+      ])
+    ).start();
+  };
+
+  // Pausar animação
+  const pauseAnimation = () => {
+    animationRef.current.stopAnimation();
+  };
+
+  // Retomar animação
+  const resumeAnimation = () => {
+    startAnimation();
+  };
+
+  // Parar animação
+  const stopAnimation = () => {
+    animationRef.current.stopAnimation();
+    animationRef.current.setValue(0);
+  };
+
+  // Enviar feedback
+  const submitFeedback = async () => {
+    if (feedback.trim()) {
+      await saveExerciseFeedback(currentExercise, feedback.trim());
+      setFeedback('');
+      setShowFeedback(false);
+      Alert.alert('Sucesso', 'Feedback enviado com sucesso!');
     }
   };
 
-  function pauseTimer() {
-    // Tocar som de clique
-    if (isAudioEnabled) {
-      audioManager.playInterfaceSound('buttonClick');
-    }
+  // Formatar tempo
+  const formatTime = (seconds) => {
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const secs = seconds % 60;
     
-    setIsActive(false);
-    
-    // Pausar áudio de fundo
-    if (isAudioEnabled) {
-      audioManager.stopBackgroundSound();
+    if (hours > 0) {
+      return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
     }
-  }
-
-  function resetTimer() {
-    // Tocar som de clique
-    if (isAudioEnabled) {
-      audioManager.playInterfaceSound('buttonClick');
-    }
-    
-    setIsActive(false);
-    setTimeLeft(exercise.duration * 60);
-    setCurrentStep(0);
-    setShowInstructions(true);
-    setShowCompletion(false);
-    
-    // Parar todos os áudios
-    if (isAudioEnabled) {
-      audioManager.stopAllAudio();
-    }
-  }
-
-  function showBenefitsHandler() {
-    // Tocar som de clique
-    if (isAudioEnabled) {
-      audioManager.playInterfaceSound('buttonClick');
-    }
-    
-    setShowBenefits(!showBenefits);
-  }
-
-  function handleComplete() {
-    // Tocar som de conclusão
-    if (isAudioEnabled) {
-      audioManager.playInterfaceSound('progressComplete');
-    }
-    
-    if (onComplete) {
-      onComplete(exercise);
-    }
-  }
-
-  // Função para tocar som de hover
-  const handleButtonHover = () => {
-    if (isAudioEnabled) {
-      audioManager.playInterfaceSound('buttonHover');
-    }
+    return `${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const minutes = Math.floor(timeLeft / 60);
-  const seconds = timeLeft % 60;
-  const progress = ((exercise.duration * 60 - timeLeft) / (exercise.duration * 60)) * 100;
+  // Calcular progresso
+  const getProgress = () => {
+    if (totalTime === 0) return 0;
+    return ((totalTime - timeLeft) / totalTime) * 100;
+  };
 
-  // Mostrar tela de conclusão
-  if (showCompletion) {
-    return (
-      <ExerciseCompletion 
-        exercise={exercise} 
-        onClose={() => {
-          setShowCompletion(false);
-          onComplete && onComplete();
-        }} 
-      />
-    );
-  }
+  // Obter cor do tipo de exercício
+  const getExerciseColor = (type) => {
+    const colors = {
+      cardio: '#ef4444',
+      strength: '#3b82f6',
+      flexibility: '#10b981',
+      mindfulness: '#8b5cf6',
+    };
+    return colors[type] || '#6b7280';
+  };
+
+  // Obter ícone do tipo de exercício
+  const getExerciseIcon = (type) => {
+    const icons = {
+      cardio: '🏃‍♂️',
+      strength: '💪',
+      flexibility: '🧘',
+      mindfulness: '🧠',
+    };
+    return icons[type] || '🏋️';
+  };
 
   return (
-    <div className="bg-surface rounded-lg p-6 shadow-sm border border-gray-100">
-      <div className="text-center">
-        <h3 className="text-xl font-semibold mb-4 text-text-primary">
-          {exercise.title}
-        </h3>
-        
-        {/* Controles de Áudio */}
-        <AudioControls />
+    <View style={styles.container}>
+      {/* Header */}
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>Timer de Exercícios</Text>
+        <TouchableOpacity
+          style={styles.settingsButton}
+          onPress={() => setShowSettings(true)}
+        >
+          <Text style={styles.settingsButtonText}>⚙️</Text>
+        </TouchableOpacity>
+      </View>
 
-        {/* Instruções Iniciais */}
-        {showInstructions && (
-          <div className="mb-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
-            <h4 className="font-semibold text-blue-800 mb-2">Antes de começar:</h4>
-            <ul className="text-sm text-blue-700 space-y-1 text-left">
-              <li>• Encontre um lugar tranquilo</li>
-              <li>• Desligue notificações do celular</li>
-              <li>• Use fones de ouvido se preferir</li>
-              <li>• Configure o áudio conforme sua preferência</li>
-              <li>• Não se preocupe se sua mente divagar</li>
-            </ul>
-            <button
-              onClick={() => setShowInstructions(false)}
-              onMouseEnter={handleButtonHover}
-              className="mt-3 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+      {/* Timer Principal */}
+      <View style={styles.timerContainer}>
+        {currentExercise ? (
+          <>
+            <View style={styles.exerciseInfo}>
+              <Text style={styles.exerciseIcon}>
+                {getExerciseIcon(currentExercise.type)}
+              </Text>
+              <Text style={styles.exerciseName}>{exerciseName}</Text>
+              <Text style={styles.exerciseType}>{currentExercise.type}</Text>
+            </View>
+
+            <View style={styles.timerDisplay}>
+              <Text style={styles.timeText}>{formatTime(timeLeft)}</Text>
+              <Text style={styles.progressText}>
+                {Math.round(getProgress())}% completo
+              </Text>
+            </View>
+
+            <View style={styles.progressBar}>
+              <View
+                style={[
+                  styles.progressFill,
+                  { width: `${getProgress()}%` },
+                ]}
+              />
+            </View>
+
+            <View style={styles.timerControls}>
+              {isRunning ? (
+                <TouchableOpacity style={styles.pauseButton} onPress={pauseExercise}>
+                  <Text style={styles.pauseButtonText}>⏸️ Pausar</Text>
+                </TouchableOpacity>
+              ) : (
+                <TouchableOpacity style={styles.resumeButton} onPress={resumeExercise}>
+                  <Text style={styles.resumeButtonText}>▶️ Retomar</Text>
+                </TouchableOpacity>
+              )}
+              <TouchableOpacity style={styles.stopButton} onPress={stopExercise}>
+                <Text style={styles.stopButtonText}>⏹️ Parar</Text>
+              </TouchableOpacity>
+            </View>
+          </>
+        ) : (
+          <View style={styles.noExercise}>
+            <Text style={styles.noExerciseIcon}>🏃‍♂️</Text>
+            <Text style={styles.noExerciseTitle}>Nenhum exercício ativo</Text>
+            <Text style={styles.noExerciseText}>
+              Escolha um exercício para começar
+            </Text>
+            <TouchableOpacity
+              style={styles.startButton}
+              onPress={() => setShowExerciseList(true)}
             >
-              Entendi, vamos começar!
-            </button>
-          </div>
+              <Text style={styles.startButtonText}>Escolher Exercício</Text>
+            </TouchableOpacity>
+          </View>
         )}
-        
-        {/* Animação do Exercício */}
-        <ExerciseAnimation 
-          exercise={exercise} 
-          isActive={isActive} 
-          currentStep={currentStep} 
-        />
+      </View>
 
-        {/* Timer */}
-        <div className="mb-6">
-          <div className="text-4xl font-bold text-primary mb-2">
-            {minutes.toString().padStart(2, '0')}:{seconds.toString().padStart(2, '0')}
-          </div>
-          <div className="text-sm text-text-secondary">
-            Tempo restante
-          </div>
-        </div>
-
-        {/* Progress Bar */}
-        <div className="w-full bg-gray-200 rounded-full h-3 mb-6">
-          <div 
-            className="bg-gradient-to-r from-primary to-accent h-3 rounded-full transition-all duration-1000"
-            style={{ width: `${progress}%` }}
-          ></div>
-        </div>
-
-        {/* Current Step */}
-        <div className="mb-6">
-          <div className="text-lg font-medium text-text-primary mb-2">
-            Passo {currentStep + 1} de {steps.length}
-          </div>
-          <div className="text-text-secondary bg-gray-50 p-3 rounded-lg">
-            {steps[currentStep]}
-          </div>
-        </div>
-
-        {/* Dica do Exercício */}
-        {exercise.tips && (
-          <div className="mb-6 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
-            <div className="flex items-start gap-2">
-              <span className="text-yellow-600">💡</span>
-              <p className="text-sm text-yellow-800">{exercise.tips}</p>
-            </div>
-          </div>
-        )}
-
-        {/* Benefícios */}
-        {exercise.benefits && (
-          <div className="mb-6">
-            <button
-              onClick={showBenefitsHandler}
-              onMouseEnter={handleButtonHover}
-              className="text-sm text-primary hover:underline"
+      {/* Lista de Exercícios */}
+      <Modal
+        visible={showExerciseList}
+        transparent={true}
+        animationType="slide"
+        onRequestClose={() => setShowExerciseList(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Escolher Exercício</Text>
+            <ScrollView style={styles.exerciseList}>
+              {predefinedExercises.map((exercise) => (
+                <TouchableOpacity
+                  key={exercise.name}
+                  style={styles.exerciseItem}
+                  onPress={() => startExercise(exercise)}
+                >
+                  <Text style={styles.exerciseItemIcon}>
+                    {getExerciseIcon(exercise.type)}
+                  </Text>
+                  <View style={styles.exerciseItemInfo}>
+                    <Text style={styles.exerciseItemName}>{exercise.name}</Text>
+                    <Text style={styles.exerciseItemDuration}>
+                      {formatTime(exercise.duration)}
+                    </Text>
+                  </View>
+                  <View
+                    style={[
+                      styles.exerciseItemType,
+                      { backgroundColor: getExerciseColor(exercise.type) },
+                    ]}
+                  >
+                    <Text style={styles.exerciseItemTypeText}>
+                      {exercise.type}
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+            <TouchableOpacity
+              style={styles.closeButton}
+              onPress={() => setShowExerciseList(false)}
             >
-              {showBenefits ? 'Ocultar' : 'Ver'} benefícios
-            </button>
-            {showBenefits && (
-              <div className="mt-2 p-3 bg-green-50 border border-green-200 rounded-lg">
-                <h4 className="font-semibold text-green-800 mb-2">Benefícios deste exercício:</h4>
-                <ul className="text-sm text-green-700 space-y-1">
-                  {exercise.benefits.map((benefit, idx) => (
-                    <li key={idx}>• {benefit}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        )}
+              <Text style={styles.closeButtonText}>Fechar</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
 
-        {/* Controls */}
-        <div className="flex gap-3 justify-center">
-          {!isActive ? (
-            <button
-              onClick={startTimer}
-              onMouseEnter={handleButtonHover}
-              className="bg-primary text-white px-6 py-3 rounded-lg hover:bg-primary-dark transition-colors font-medium"
-            >
-              {timeLeft === exercise.duration * 60 ? 'Iniciar' : 'Continuar'}
-            </button>
-          ) : (
-            <button
-              onClick={pauseTimer}
-              onMouseEnter={handleButtonHover}
-              className="bg-yellow-500 text-white px-6 py-3 rounded-lg hover:bg-yellow-600 transition-colors font-medium"
-            >
-              Pausar
-            </button>
-          )}
-          
-          <button
-            onClick={resetTimer}
-            onMouseEnter={handleButtonHover}
-            className="bg-gray-500 text-white px-6 py-3 rounded-lg hover:bg-gray-600 transition-colors font-medium"
-          >
-            Reiniciar
-          </button>
-        </div>
+      {/* Modal de Feedback */}
+      <Modal
+        visible={showFeedback}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setShowFeedback(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.feedbackModal}>
+            <Text style={styles.feedbackIcon}>🎉</Text>
+            <Text style={styles.feedbackTitle}>Exercício Concluído!</Text>
+            <Text style={styles.feedbackSubtitle}>
+              Como foi sua experiência com {exerciseName}?
+            </Text>
+            <TextInput
+              style={styles.feedbackInput}
+              placeholder="Compartilhe seus pensamentos..."
+              value={feedback}
+              onChangeText={setFeedback}
+              multiline
+              numberOfLines={4}
+            />
+            <View style={styles.feedbackActions}>
+              <TouchableOpacity
+                style={styles.skipButton}
+                onPress={() => setShowFeedback(false)}
+              >
+                <Text style={styles.skipButtonText}>Pular</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.submitButton}
+                onPress={submitFeedback}
+              >
+                <Text style={styles.submitButtonText}>Enviar</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
 
-        {/* Motivação */}
-        {isActive && (
-          <div className="mt-4 text-center">
-            <p className="text-sm text-text-secondary">
-              Você está fazendo um ótimo trabalho! 🌟
-            </p>
-          </div>
-        )}
-
-        {/* Feedback e Performance */}
-        {showCompletion && (
-          <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-            <h3 className="text-lg font-semibold text-blue-800 mb-3">📊 Feedback da Sessão</h3>
+      {/* Modal de Configurações */}
+      <Modal
+        visible={showSettings}
+        transparent={true}
+        animationType="slide"
+        onRequestClose={() => setShowSettings(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Configurações</Text>
             
-            {/* Qualidade do Exercício */}
-            <div className="mb-4">
-              <div className="flex justify-between items-center mb-2">
-                <span className="text-sm text-blue-700">Qualidade da Sessão:</span>
-                <span className="text-sm font-medium text-blue-800">{Math.round(exerciseQuality)}%</span>
-              </div>
-              <div className="w-full bg-blue-200 rounded-full h-2">
-                <div 
-                  className="bg-blue-600 h-2 rounded-full transition-all duration-500"
-                  style={{ width: `${exerciseQuality}%` }}
-                ></div>
-              </div>
-            </div>
+            <View style={styles.settingItem}>
+              <Text style={styles.settingLabel}>Vibração</Text>
+              <Text style={styles.settingValue}>Ativada</Text>
+            </View>
+            
+            <View style={styles.settingItem}>
+              <Text style={styles.settingLabel}>Som</Text>
+              <Text style={styles.settingValue}>Ativado</Text>
+            </View>
+            
+            <View style={styles.settingItem}>
+              <Text style={styles.settingLabel}>Notificações</Text>
+              <Text style={styles.settingValue}>Ativadas</Text>
+            </View>
 
-            {/* Feedback do Usuário */}
-            <div className="mb-4">
-              <p className="text-sm text-blue-700 mb-2">Como você se sentiu com este exercício?</p>
-              <div className="flex gap-2">
-                <button
-                  onClick={() => handleUserFeedback('positive')}
-                  className={`px-3 py-1 rounded text-xs transition-colors ${
-                    userFeedback === 'positive' 
-                      ? 'bg-green-500 text-white' 
-                      : 'bg-green-100 text-green-700 hover:bg-green-200'
-                  }`}
-                >
-                  😊 Ótimo
-                </button>
-                <button
-                  onClick={() => handleUserFeedback('neutral')}
-                  className={`px-3 py-1 rounded text-xs transition-colors ${
-                    userFeedback === 'neutral' 
-                      ? 'bg-yellow-500 text-white' 
-                      : 'bg-yellow-100 text-yellow-700 hover:bg-yellow-200'
-                  }`}
-                >
-                  😐 Bom
-                </button>
-                <button
-                  onClick={() => handleUserFeedback('negative')}
-                  className={`px-3 py-1 rounded text-xs transition-colors ${
-                    userFeedback === 'negative' 
-                      ? 'bg-red-500 text-white' 
-                      : 'bg-red-100 text-red-700 hover:bg-red-200'
-                  }`}
-                >
-                  😕 Regular
-                </button>
-              </div>
-            </div>
+            <TouchableOpacity
+              style={styles.closeButton}
+              onPress={() => setShowSettings(false)}
+            >
+              <Text style={styles.closeButtonText}>Fechar</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
 
-            {/* Estatísticas de Performance */}
-            {performanceStats && (
-              <div className="text-xs text-blue-600">
-                <p>🎵 Sistema de áudio: {performanceStats.isInitialized ? 'Ativo' : 'Inativo'}</p>
-                <p>📦 Cache: {performanceStats.cacheStats.size}/{performanceStats.cacheStats.maxSize} arquivos</p>
-                <p>🔊 Volume: {Math.round(performanceStats.currentVolume * 100)}%</p>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-    </div>
+      {/* Histórico de Exercícios */}
+      <View style={styles.historySection}>
+        <Text style={styles.historyTitle}>Histórico Recente</Text>
+        <ScrollView style={styles.historyList} showsVerticalScrollIndicator={false}>
+          {exerciseHistory.slice(0, 5).map((exercise) => (
+            <View key={exercise.id} style={styles.historyItem}>
+              <Text style={styles.historyIcon}>
+                {getExerciseIcon(exercise.type)}
+              </Text>
+              <View style={styles.historyInfo}>
+                <Text style={styles.historyName}>{exercise.name}</Text>
+                <Text style={styles.historyDuration}>
+                  {formatTime(exercise.duration)}
+                </Text>
+                <Text style={styles.historyDate}>
+                  {new Date(exercise.completedAt).toLocaleDateString('pt-BR')}
+                </Text>
+              </View>
+            </View>
+          ))}
+          {exerciseHistory.length === 0 && (
+            <View style={styles.emptyHistory}>
+              <Text style={styles.emptyHistoryText}>
+                Nenhum exercício registrado ainda
+              </Text>
+            </View>
+          )}
+        </ScrollView>
+      </View>
+    </View>
   );
-} 
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#f8fafc',
+  },
+  header: {
+    backgroundColor: '#ffffff',
+    padding: 20,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderBottomWidth: 1,
+    borderBottomColor: '#e5e7eb',
+  },
+  headerTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#1f2937',
+  },
+  settingsButton: {
+    padding: 8,
+  },
+  settingsButtonText: {
+    fontSize: 20,
+  },
+  timerContainer: {
+    backgroundColor: '#ffffff',
+    margin: 16,
+    borderRadius: 16,
+    padding: 24,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  exerciseInfo: {
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  exerciseIcon: {
+    fontSize: 48,
+    marginBottom: 8,
+  },
+  exerciseName: {
+    fontSize: 20,
+    fontWeight: '600',
+    color: '#1f2937',
+    marginBottom: 4,
+  },
+  exerciseType: {
+    fontSize: 14,
+    color: '#6b7280',
+    textTransform: 'capitalize',
+  },
+  timerDisplay: {
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  timeText: {
+    fontSize: 48,
+    fontWeight: 'bold',
+    color: '#3b82f6',
+    fontFamily: 'monospace',
+  },
+  progressText: {
+    fontSize: 16,
+    color: '#6b7280',
+    marginTop: 8,
+  },
+  progressBar: {
+    width: '100%',
+    height: 8,
+    backgroundColor: '#e5e7eb',
+    borderRadius: 4,
+    marginBottom: 24,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    backgroundColor: '#3b82f6',
+    borderRadius: 4,
+  },
+  timerControls: {
+    flexDirection: 'row',
+    gap: 16,
+  },
+  pauseButton: {
+    backgroundColor: '#f59e0b',
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 8,
+  },
+  pauseButtonText: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  resumeButton: {
+    backgroundColor: '#10b981',
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 8,
+  },
+  resumeButtonText: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  stopButton: {
+    backgroundColor: '#ef4444',
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 8,
+  },
+  stopButtonText: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  noExercise: {
+    alignItems: 'center',
+    paddingVertical: 40,
+  },
+  noExerciseIcon: {
+    fontSize: 64,
+    marginBottom: 16,
+  },
+  noExerciseTitle: {
+    fontSize: 20,
+    fontWeight: '600',
+    color: '#1f2937',
+    marginBottom: 8,
+  },
+  noExerciseText: {
+    fontSize: 16,
+    color: '#6b7280',
+    textAlign: 'center',
+    marginBottom: 24,
+  },
+  startButton: {
+    backgroundColor: '#3b82f6',
+    paddingHorizontal: 32,
+    paddingVertical: 16,
+    borderRadius: 12,
+  },
+  startButtonText: {
+    color: '#ffffff',
+    fontSize: 18,
+    fontWeight: '600',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  modalContent: {
+    backgroundColor: '#ffffff',
+    borderRadius: 20,
+    padding: 24,
+    width: width - 40,
+    maxHeight: height * 0.8,
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#1f2937',
+    marginBottom: 20,
+    textAlign: 'center',
+  },
+  exerciseList: {
+    maxHeight: height * 0.6,
+  },
+  exerciseItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f3f4f6',
+  },
+  exerciseItemIcon: {
+    fontSize: 24,
+    marginRight: 16,
+  },
+  exerciseItemInfo: {
+    flex: 1,
+  },
+  exerciseItemName: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#1f2937',
+    marginBottom: 4,
+  },
+  exerciseItemDuration: {
+    fontSize: 14,
+    color: '#6b7280',
+  },
+  exerciseItemType: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  exerciseItemTypeText: {
+    fontSize: 12,
+    color: '#ffffff',
+    fontWeight: '500',
+    textTransform: 'capitalize',
+  },
+  closeButton: {
+    backgroundColor: '#3b82f6',
+    paddingVertical: 12,
+    borderRadius: 8,
+    alignItems: 'center',
+    marginTop: 20,
+  },
+  closeButtonText: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  feedbackModal: {
+    backgroundColor: '#ffffff',
+    borderRadius: 20,
+    padding: 24,
+    alignItems: 'center',
+    margin: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.25,
+    shadowRadius: 20,
+    elevation: 10,
+  },
+  feedbackIcon: {
+    fontSize: 48,
+    marginBottom: 16,
+  },
+  feedbackTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#1f2937',
+    marginBottom: 8,
+  },
+  feedbackSubtitle: {
+    fontSize: 16,
+    color: '#6b7280',
+    textAlign: 'center',
+    marginBottom: 20,
+  },
+  feedbackInput: {
+    width: '100%',
+    borderWidth: 1,
+    borderColor: '#d1d5db',
+    borderRadius: 8,
+    padding: 12,
+    marginBottom: 20,
+    fontSize: 16,
+    textAlignVertical: 'top',
+  },
+  feedbackActions: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  skipButton: {
+    backgroundColor: '#f3f4f6',
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 8,
+  },
+  skipButtonText: {
+    color: '#6b7280',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  submitButton: {
+    backgroundColor: '#3b82f6',
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 8,
+  },
+  submitButtonText: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  settingItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f3f4f6',
+  },
+  settingLabel: {
+    fontSize: 16,
+    color: '#1f2937',
+  },
+  settingValue: {
+    fontSize: 14,
+    color: '#6b7280',
+  },
+  historySection: {
+    flex: 1,
+    margin: 16,
+  },
+  historyTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#1f2937',
+    marginBottom: 16,
+  },
+  historyList: {
+    flex: 1,
+  },
+  historyItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#ffffff',
+    padding: 16,
+    marginBottom: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+  },
+  historyIcon: {
+    fontSize: 24,
+    marginRight: 16,
+  },
+  historyInfo: {
+    flex: 1,
+  },
+  historyName: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#1f2937',
+    marginBottom: 4,
+  },
+  historyDuration: {
+    fontSize: 14,
+    color: '#3b82f6',
+    fontWeight: '500',
+    marginBottom: 2,
+  },
+  historyDate: {
+    fontSize: 12,
+    color: '#6b7280',
+  },
+  emptyHistory: {
+    alignItems: 'center',
+    paddingVertical: 40,
+  },
+  emptyHistoryText: {
+    fontSize: 16,
+    color: '#6b7280',
+    textAlign: 'center',
+  },
+});
+
+export default ExerciseTimer; 

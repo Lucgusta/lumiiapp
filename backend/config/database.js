@@ -1,10 +1,10 @@
 const mongoose = require('mongoose');
 
 const connectDB = async () => {
+  // Try MongoDB Atlas first, fallback to local MongoDB
+  const mongoURI = process.env.MONGODB_URI || 'mongodb://localhost:27017/lumiiapp';
+  
   try {
-    // Try MongoDB Atlas first, fallback to local MongoDB
-    const mongoURI = process.env.MONGODB_URI || 'mongodb://localhost:27017/lumii-app';
-    
     await mongoose.connect(mongoURI, {
       // Remove deprecated options
       // useNewUrlParser: true,
@@ -19,16 +19,18 @@ const connectDB = async () => {
     if (mongoURI && mongoURI.includes('mongodb+srv')) {
       console.log('🔄 Tentando conectar ao MongoDB local...');
       try {
-        await mongoose.connect('mongodb://localhost:27017/lumii-app');
+        await mongoose.connect('mongodb://localhost:27017/lumiiapp');
         console.log('✅ Conectado ao MongoDB local');
       } catch (localError) {
         console.error('❌ Erro ao conectar ao MongoDB local:', localError.message);
         console.log('💡 Para usar MongoDB local, instale e inicie o MongoDB');
         console.log('💡 Ou configure MONGODB_URI no arquivo .env');
-        process.exit(1);
+        console.log('🔄 Continuando sem banco de dados para desenvolvimento...');
+        throw new Error('MongoDB não disponível');
       }
     } else {
-      process.exit(1);
+      console.log('🔄 Continuando sem banco de dados para desenvolvimento...');
+      throw new Error('MongoDB não disponível');
     }
   }
 };

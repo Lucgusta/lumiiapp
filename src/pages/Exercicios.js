@@ -1,6 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  ScrollView,
+  TouchableOpacity,
+  SafeAreaView,
+  StyleSheet,
+} from 'react-native';
 import Header from '../components/Header';
-import ExerciseCard from '../components/ExerciseCard';
+import ExerciseCard from '../components/ExerciseCard.js';
 import ExerciseTimer from '../components/ExerciseTimer';
 import { getStorageData, markExerciseCompleted } from '../utils/storage';
 
@@ -129,7 +137,7 @@ const EXERCISES = [
     icon: '⬜',
     benefits: ['Equilibra emoções', 'Melhora foco', 'Reduz estresse'],
     steps: [
-      'Sente-se com as costas retas',
+      'Sente-se com as costas reta',
       'Inspire por 4 segundos',
       'Segure por 4 segundos',
       'Expire por 4 segundos',
@@ -175,7 +183,7 @@ export default function Exercicios() {
   const [difficultyFilter, setDifficultyFilter] = useState('all');
 
   // Carregar exercícios completados
-  React.useEffect(() => {
+  useEffect(() => {
     const data = getStorageData();
     const completedIds = data.exercises.filter(ex => ex.completed).map(ex => ex.id);
     setCompletedExercises(completedIds);
@@ -198,94 +206,152 @@ export default function Exercicios() {
 
   if (selectedExercise) {
     return (
-      <div className="min-h-screen bg-background flex flex-col">
+      <SafeAreaView style={styles.container}>
         <Header title={selectedExercise.title} />
-        <main className="flex-1 p-4">
-          <div className="max-w-2xl mx-auto">
+        <View style={styles.main}>
+          <View style={styles.content}>
             <ExerciseTimer 
               exercise={selectedExercise} 
               onComplete={() => handleExerciseComplete(selectedExercise.id)}
             />
-            <button 
-              className="mt-4 w-full bg-gray-500 text-white py-3 rounded-lg hover:bg-gray-600 transition-colors"
-              onClick={() => setSelectedExercise(null)}
+            <TouchableOpacity 
+              style={styles.backButton}
+              onPress={() => setSelectedExercise(null)}
             >
-              Voltar aos Exercícios
-            </button>
-          </div>
-        </main>
-      </div>
+              <Text style={styles.backButtonText}>
+                Voltar aos Exercícios
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </SafeAreaView>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <SafeAreaView style={styles.container}>
       <Header title="Exercícios" />
-      <main className="flex-1 p-4">
-        <div className="max-w-2xl mx-auto">
-          <div className="mb-6">
-            <h2 className="text-2xl font-bold text-text-primary mb-2">Exercícios para a Mente</h2>
-            <p className="text-text-secondary">
+      <ScrollView style={styles.main} showsVerticalScrollIndicator={false}>
+        <View style={styles.content}>
+          <View style={styles.header}>
+            <Text style={styles.title}>Exercícios para a Mente</Text>
+            <Text style={styles.subtitle}>
               Escolha um exercício para começar sua jornada de bem-estar mental
-            </p>
-          </div>
+            </Text>
+          </View>
 
           {/* Filtros */}
-          <div className="bg-surface rounded-lg p-4 shadow-sm border border-gray-100 mb-6">
-            <h3 className="font-semibold text-text-primary mb-3">Filtros</h3>
+          <View style={styles.filtersCard}>
+            <Text style={styles.filtersTitle}>Filtros</Text>
             
             {/* Categorias */}
-            <div className="mb-4">
-              <label className="block text-sm font-medium text-text-secondary mb-2">Categoria</label>
-              <div className="flex flex-wrap gap-2">
+            <View style={styles.filterSection}>
+              <Text style={styles.filterLabel}>Categoria</Text>
+              <View style={styles.categoriesContainer}>
                 {CATEGORIES.map((category) => (
-                  <button
+                  <TouchableOpacity
                     key={category.id}
-                    onClick={() => setSelectedCategory(category.id)}
-                    className={`px-3 py-1 rounded-full text-sm transition-colors ${
-                      selectedCategory === category.id
-                        ? 'bg-primary text-white'
-                        : 'bg-gray-100 text-text-secondary hover:bg-gray-200'
-                    }`}
+                    onPress={() => setSelectedCategory(category.id)}
+                    style={[
+                      styles.categoryButton,
+                      selectedCategory === category.id && styles.categoryButtonActive
+                    ]}
                   >
-                    <span className="mr-1">{category.icon}</span>
-                    {category.name}
-                  </button>
+                    <Text style={styles.categoryIcon}>{category.icon}</Text>
+                    <Text style={[
+                      styles.categoryText,
+                      selectedCategory === category.id && styles.categoryTextActive
+                    ]}>
+                      {category.name}
+                    </Text>
+                  </TouchableOpacity>
                 ))}
-              </div>
-            </div>
+              </View>
+            </View>
 
             {/* Dificuldade */}
-            <div>
-              <label className="block text-sm font-medium text-text-secondary mb-2">Dificuldade</label>
-              <select
-                value={difficultyFilter}
-                onChange={(e) => setDifficultyFilter(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
-              >
-                <option value="all">Todas as dificuldades</option>
-                <option value="Fácil">Fácil</option>
-                <option value="Médio">Médio</option>
-                <option value="Difícil">Difícil</option>
-              </select>
-            </div>
-          </div>
+            <View style={styles.filterSection}>
+              <Text style={styles.filterLabel}>Dificuldade</Text>
+              <View style={styles.difficultyContainer}>
+                <TouchableOpacity
+                  style={[
+                    styles.difficultyButton,
+                    difficultyFilter === 'all' && styles.difficultyButtonActive
+                  ]}
+                  onPress={() => setDifficultyFilter('all')}
+                >
+                  <Text style={[
+                    styles.difficultyText,
+                    difficultyFilter === 'all' && styles.difficultyTextActive
+                  ]}>
+                    Todas as dificuldades
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[
+                    styles.difficultyButton,
+                    difficultyFilter === 'Fácil' && styles.difficultyButtonActive
+                  ]}
+                  onPress={() => setDifficultyFilter('Fácil')}
+                >
+                  <Text style={[
+                    styles.difficultyText,
+                    difficultyFilter === 'Fácil' && styles.difficultyTextActive
+                  ]}>
+                    Fácil
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[
+                    styles.difficultyButton,
+                    difficultyFilter === 'Médio' && styles.difficultyButtonActive
+                  ]}
+                  onPress={() => setDifficultyFilter('Médio')}
+                >
+                  <Text style={[
+                    styles.difficultyText,
+                    difficultyFilter === 'Médio' && styles.difficultyTextActive
+                  ]}>
+                    Médio
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[
+                    styles.difficultyButton,
+                    difficultyFilter === 'Difícil' && styles.difficultyButtonActive
+                  ]}
+                  onPress={() => setDifficultyFilter('Difícil')}
+                >
+                  <Text style={[
+                    styles.difficultyText,
+                    difficultyFilter === 'Difícil' && styles.difficultyTextActive
+                  ]}>
+                    Difícil
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
           
           {/* Lista de Exercícios */}
-          <div className="grid gap-4">
+          <View style={styles.exercisesList}>
             {filteredExercises.length === 0 ? (
-              <div className="text-center py-8 text-text-secondary">
-                <p>Nenhum exercício encontrado com esses filtros.</p>
-                <button
-                  onClick={() => {
+              <View style={styles.emptyState}>
+                <Text style={styles.emptyText}>
+                  Nenhum exercício encontrado com esses filtros.
+                </Text>
+                <TouchableOpacity
+                  onPress={() => {
                     setSelectedCategory('all');
                     setDifficultyFilter('all');
                   }}
-                  className="text-primary hover:underline mt-2"
+                  style={styles.clearFiltersButton}
                 >
-                  Limpar filtros
-                </button>
-              </div>
+                  <Text style={styles.clearFiltersText}>
+                    Limpar filtros
+                  </Text>
+                </TouchableOpacity>
+              </View>
             ) : (
               filteredExercises.map((exercise) => (
                 <ExerciseCard
@@ -296,9 +362,149 @@ export default function Exercicios() {
                 />
               ))
             )}
-          </div>
-        </div>
-      </main>
-    </div>
+          </View>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
-} 
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#F8FAFC',
+  },
+  main: {
+    flex: 1,
+  },
+  content: {
+    padding: 16,
+    maxWidth: 600,
+    alignSelf: 'center',
+    width: '100%',
+  },
+  header: {
+    marginBottom: 24,
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#1F2937',
+    marginBottom: 8,
+  },
+  subtitle: {
+    fontSize: 16,
+    color: '#6B7280',
+  },
+  filtersCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 24,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 1,
+    },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 2,
+    borderWidth: 1,
+    borderColor: '#F3F4F6',
+  },
+  filtersTitle: {
+    fontWeight: '600',
+    color: '#1F2937',
+    marginBottom: 12,
+  },
+  filterSection: {
+    marginBottom: 16,
+  },
+  filterLabel: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#6B7280',
+    marginBottom: 8,
+  },
+  categoriesContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  categoryButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+    backgroundColor: '#F3F4F6',
+  },
+  categoryButtonActive: {
+    backgroundColor: '#3B82F6',
+  },
+  categoryIcon: {
+    fontSize: 16,
+    marginRight: 4,
+  },
+  categoryText: {
+    fontSize: 14,
+    color: '#6B7280',
+  },
+  categoryTextActive: {
+    color: '#FFFFFF',
+  },
+  difficultyContainer: {
+    gap: 8,
+  },
+  difficultyButton: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#D1D5DB',
+    backgroundColor: '#FFFFFF',
+  },
+  difficultyButtonActive: {
+    backgroundColor: '#3B82F6',
+    borderColor: '#3B82F6',
+  },
+  difficultyText: {
+    fontSize: 14,
+    color: '#374151',
+    textAlign: 'center',
+  },
+  difficultyTextActive: {
+    color: '#FFFFFF',
+  },
+  exercisesList: {
+    gap: 16,
+  },
+  emptyState: {
+    alignItems: 'center',
+    paddingVertical: 32,
+  },
+  emptyText: {
+    color: '#6B7280',
+    marginBottom: 16,
+  },
+  clearFiltersButton: {
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+  },
+  clearFiltersText: {
+    color: '#3B82F6',
+    fontSize: 14,
+  },
+  backButton: {
+    backgroundColor: '#6B7280',
+    paddingVertical: 12,
+    borderRadius: 8,
+    alignItems: 'center',
+    marginTop: 16,
+  },
+  backButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '500',
+  },
+}); 

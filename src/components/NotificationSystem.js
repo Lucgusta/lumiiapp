@@ -1,374 +1,754 @@
 import React, { useState, useEffect } from 'react';
-import { useAuth } from '../contexts/AuthContext';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  ScrollView,
+  Modal,
+  TextInput,
+  Switch,
+  Dimensions,
+  Alert,
+} from 'react-native';
+import storageService from '../services/storageService';
+
+const { width, height } = Dimensions.get('window');
 
 const NotificationSystem = () => {
-  const { user } = useAuth();
   const [notifications, setNotifications] = useState([]);
   const [reminders, setReminders] = useState([]);
-  const [showNotification, setShowNotification] = useState(false);
-  const [notificationMessage, setNotificationMessage] = useState('');
+  const [showAddReminder, setShowAddReminder] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const [newReminder, setNewReminder] = useState({
+    title: '',
+    message: '',
+    time: '09:00',
+    days: [],
+    enabled: true,
+  });
 
-  // Configurações de lembretes padrão
+  // Lembretes padrão
   const defaultReminders = [
     {
-      id: 'morning',
-      title: 'Bom dia! 🌅',
+      id: 'mood_check',
+      title: 'Check-in de Humor',
       message: 'Como você está se sentindo hoje?',
       time: '09:00',
+      days: [1, 2, 3, 4, 5, 6, 0], // Todos os dias
       enabled: true,
-      type: 'mood'
+      type: 'mood',
     },
     {
-      id: 'afternoon',
-      title: 'Pausa para reflexão ☕',
-      message: 'Que tal fazer uma pausa e registrar como está seu dia?',
-      time: '15:00',
-      enabled: true,
-      type: 'mood'
-    },
-    {
-      id: 'evening',
-      title: 'Fim do dia 🌙',
-      message: 'Reflita sobre seu dia e registre seu humor',
-      time: '20:00',
-      enabled: true,
-      type: 'mood'
-    },
-    {
-      id: 'exercise',
-      title: 'Hora do exercício 💪',
-      message: 'Dedique alguns minutos para cuidar do seu corpo',
+      id: 'exercise_reminder',
+      title: 'Hora do Exercício',
+      message: 'Reserve um tempo para se exercitar!',
       time: '18:00',
-      enabled: false,
-      type: 'exercise'
+      days: [1, 2, 3, 4, 5], // Segunda a sexta
+      enabled: true,
+      type: 'exercise',
     },
     {
-      id: 'meditation',
-      title: 'Momento de paz 🧘',
-      message: 'Respire fundo e pratique a meditação',
-      time: '07:00',
-      enabled: false,
-      type: 'meditation'
-    }
+      id: 'meditation_reminder',
+      title: 'Momento de Meditação',
+      message: 'Respire fundo e relaxe por alguns minutos',
+      time: '20:00',
+      days: [0, 6], // Fins de semana
+      enabled: true,
+      type: 'wellness',
+    },
   ];
 
+  // Carregar dados salvos
   useEffect(() => {
-    // Carregar lembretes salvos ou usar padrões
-    const savedReminders = localStorage.getItem('lumii_reminders');
-    if (savedReminders) {
-      setReminders(JSON.parse(savedReminders));
-    } else {
-      setReminders(defaultReminders);
-      localStorage.setItem('lumii_reminders', JSON.stringify(defaultReminders));
-    }
-
-    // Carregar notificações salvas
-    const savedNotifications = localStorage.getItem('lumii_notifications');
-    if (savedNotifications) {
-      setNotifications(JSON.parse(savedNotifications));
-    }
-
-    // Configurar intervalos de verificação
-    const checkInterval = setInterval(checkReminders, 60000); // Verificar a cada minuto
-    const notificationInterval = setInterval(checkNotifications, 30000); // Verificar notificações a cada 30s
-
-    return () => {
-      clearInterval(checkInterval);
-      clearInterval(notificationInterval);
-    };
+    loadNotificationData();
   }, []);
 
-  const checkReminders = () => {
-    const now = new Date();
-    const currentTime = now.toTimeString().slice(0, 5);
-    
-    reminders.forEach(reminder => {
-      if (reminder.enabled && reminder.time === currentTime) {
-        showReminderNotification(reminder);
-      }
-    });
-  };
+  const loadNotificationData = async () => {
+    try {
+      const savedReminders = await storageService.getItem('lumii_reminders', defaultReminders);
+      const savedNotifications = await storageService.getItem('lumii_notifications', []);
 
-  const checkNotifications = () => {
-    // Verificar se há notificações pendentes
-    const pendingNotifications = notifications.filter(n => !n.read);
-    if (pendingNotifications.length > 0) {
-      const nextNotification = pendingNotifications[0];
-      showNotificationMessage(nextNotification);
+      setReminders(savedReminders);
+      setNotifications(savedNotifications);
+    } catch (error) {
+      console.error('Erro ao carregar dados de notificações:', error);
     }
   };
 
-  const showReminderNotification = (reminder) => {
-    if ('Notification' in window && Notification.permission === 'granted') {
-      new Notification(reminder.title, {
-        body: reminder.message,
-        icon: '/favicon.ico',
-        badge: '/favicon.ico',
-        tag: reminder.id,
-        requireInteraction: true
-      });
-    } else {
-      // Fallback para navegadores sem suporte a notificações
-      showNotificationMessage({
-        title: reminder.title,
-        message: reminder.message,
-        type: reminder.type
-      });
+  // Salvar lembretes
+  const saveReminders = async (updatedReminders) => {
+    try {
+      await storageService.setItem('lumii_notifications', updatedReminders);
+    } catch (error) {
+      console.error('Erro ao salvar lembretes:', error);
+    }
+  };
+
+  // Salvar notificações
+  const saveNotifications = async (updatedNotifications) => {
+    try {
+      await storageService.setItem('lumii_notifications', updatedNotifications);
+    } catch (error) {
+      console.error('Erro ao salvar notificações:', error);
+    }
+  };
+
+  // Adicionar novo lembrete
+  const addReminder = async () => {
+    if (!newReminder.title.trim() || !newReminder.message.trim()) {
+      Alert.alert('Erro', 'Por favor, preencha todos os campos');
+      return;
     }
 
-    // Adicionar à lista de notificações
-    const newNotification = {
-      id: Date.now(),
-      title: reminder.title,
-      message: reminder.message,
-      type: reminder.type,
-      timestamp: new Date().toISOString(),
-      read: false
+    const reminder = {
+      id: Date.now().toString(),
+      ...newReminder,
+      type: 'custom',
     };
 
-    addNotification(newNotification);
+    const updatedReminders = [...reminders, reminder];
+    setReminders(updatedReminders);
+    await saveReminders(updatedReminders);
+
+    // Resetar formulário
+    setNewReminder({
+      title: '',
+      message: '',
+      time: '09:00',
+      days: [],
+      enabled: true,
+    });
+
+    setShowAddReminder(false);
+    Alert.alert('Sucesso', 'Lembrete adicionado com sucesso!');
   };
 
-  const showNotificationMessage = (notification) => {
-    setNotificationMessage(notification);
-    setShowNotification(true);
-    
-    // Auto-hide após 5 segundos
-    setTimeout(() => {
-      setShowNotification(false);
-    }, 5000);
-  };
-
-  const addNotification = (notification) => {
-    const updatedNotifications = [notification, ...notifications].slice(0, 50); // Manter apenas as 50 mais recentes
-    setNotifications(updatedNotifications);
-    localStorage.setItem('lumii_notifications', JSON.stringify(updatedNotifications));
-  };
-
-  const markNotificationAsRead = (notificationId) => {
-    const updatedNotifications = notifications.map(n => 
-      n.id === notificationId ? { ...n, read: true } : n
-    );
-    setNotifications(updatedNotifications);
-    localStorage.setItem('lumii_notifications', JSON.stringify(updatedNotifications));
-  };
-
-  const deleteNotification = (notificationId) => {
-    const updatedNotifications = notifications.filter(n => n.id !== notificationId);
-    setNotifications(updatedNotifications);
-    localStorage.setItem('lumii_notifications', JSON.stringify(updatedNotifications));
-  };
-
-  const toggleReminder = (reminderId) => {
-    const updatedReminders = reminders.map(r => 
-      r.id === reminderId ? { ...r, enabled: !r.enabled } : r
+  // Toggle lembrete
+  const toggleReminder = async (id) => {
+    const updatedReminders = reminders.map(reminder =>
+      reminder.id === id ? { ...reminder, enabled: !reminder.enabled } : reminder
     );
     setReminders(updatedReminders);
-    localStorage.setItem('lumii_reminders', JSON.stringify(updatedReminders));
+    await saveReminders(updatedReminders);
   };
 
-  const updateReminderTime = (reminderId, newTime) => {
-    const updatedReminders = reminders.map(r => 
-      r.id === reminderId ? { ...r, time: newTime } : r
+  // Deletar lembrete
+  const deleteReminder = async (id) => {
+    Alert.alert(
+      'Confirmar Exclusão',
+      'Tem certeza que deseja excluir este lembrete?',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Excluir',
+          style: 'destructive',
+          onPress: async () => {
+            const updatedReminders = reminders.filter(reminder => reminder.id !== id);
+            setReminders(updatedReminders);
+            await saveReminders(updatedReminders);
+          },
+        },
+      ]
     );
-    setReminders(updatedReminders);
-    localStorage.setItem('lumii_reminders', JSON.stringify(updatedReminders));
   };
 
-  const requestNotificationPermission = async () => {
-    if ('Notification' in window) {
-      const permission = await Notification.requestPermission();
-      if (permission === 'granted') {
-        addNotification({
-          id: Date.now(),
-          title: 'Notificações Ativadas! 🔔',
-          message: 'Agora você receberá lembretes personalizados',
-          type: 'system',
-          timestamp: new Date().toISOString(),
-          read: false
-        });
-      }
-    }
+  // Marcar notificação como lida
+  const markAsRead = async (id) => {
+    const updatedNotifications = notifications.map(notification =>
+      notification.id === id ? { ...notification, read: true } : notification
+    );
+    setNotifications(updatedNotifications);
+    await saveNotifications(updatedNotifications);
   };
 
-  const getNotificationIcon = (type) => {
-    switch (type) {
-      case 'mood': return '😊';
-      case 'exercise': return '💪';
-      case 'meditation': return '🧘';
-      case 'achievement': return '🏆';
-      case 'system': return '⚙️';
-      default: return '📢';
-    }
+  // Deletar notificação
+  const deleteNotification = async (id) => {
+    const updatedNotifications = notifications.filter(notification => notification.id !== id);
+    setNotifications(updatedNotifications);
+    await saveNotifications(updatedNotifications);
   };
 
+  // Limpar todas as notificações
+  const clearAllNotifications = async () => {
+    Alert.alert(
+      'Confirmar Limpeza',
+      'Tem certeza que deseja limpar todas as notificações?',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Limpar',
+          style: 'destructive',
+          onPress: async () => {
+            setNotifications([]);
+            await saveNotifications([]);
+          },
+        },
+      ]
+    );
+  };
+
+  // Obter nome do dia da semana
+  const getDayName = (dayNumber) => {
+    const days = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+    return days[dayNumber];
+  };
+
+  // Obter cor do tipo de notificação
   const getNotificationColor = (type) => {
-    switch (type) {
-      case 'mood': return 'bg-blue-100 text-blue-800';
-      case 'exercise': return 'bg-green-100 text-green-800';
-      case 'meditation': return 'bg-purple-100 text-purple-800';
-      case 'achievement': return 'bg-yellow-100 text-yellow-800';
-      case 'system': return 'bg-gray-100 text-gray-800';
-      default: return 'bg-gray-100 text-gray-800';
-    }
+    const colors = {
+      mood: '#3b82f6',
+      exercise: '#10b981',
+      wellness: '#8b5cf6',
+      reminder: '#f59e0b',
+      achievement: '#ef4444',
+      insight: '#06b6d4',
+      custom: '#6b7280',
+    };
+    return colors[type] || '#6b7280';
   };
+
+  // Obter ícone do tipo de notificação
+  const getNotificationIcon = (type) => {
+    const icons = {
+      mood: '😊',
+      exercise: '💪',
+      wellness: '🧘',
+      reminder: '⏰',
+      achievement: '🏆',
+      insight: '💡',
+      custom: '📝',
+    };
+    return icons[type] || '📝';
+  };
+
+  // Obter notificações não lidas
+  const unreadCount = notifications.filter(n => !n.read).length;
 
   return (
-    <div className="space-y-6">
-      {/* Floating Notification */}
-      {showNotification && (
-        <div className="fixed top-4 right-4 z-50 max-w-sm">
-          <div className="bg-white rounded-lg shadow-lg border border-gray-200 p-4 animate-slide-in">
-            <div className="flex items-start space-x-3">
-              <div className="text-2xl">{getNotificationIcon(notificationMessage.type)}</div>
-              <div className="flex-1">
-                <h4 className="font-semibold text-gray-900">{notificationMessage.title}</h4>
-                <p className="text-sm text-gray-600">{notificationMessage.message}</p>
-              </div>
-              <button
-                onClick={() => setShowNotification(false)}
-                className="text-gray-400 hover:text-gray-600"
-              >
-                ✕
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Notification Settings */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold text-gray-900">Configurações de Notificações</h3>
-          <button
-            onClick={requestNotificationPermission}
-            className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+    <View style={styles.container}>
+      {/* Header */}
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>Notificações</Text>
+        <View style={styles.headerActions}>
+          <TouchableOpacity
+            style={styles.headerButton}
+            onPress={() => setShowAddReminder(true)}
           >
-            Ativar Notificações
-          </button>
-        </div>
+            <Text style={styles.headerButtonText}>+ Lembrete</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.headerButton}
+            onPress={() => setShowSettings(true)}
+          >
+            <Text style={styles.headerButtonText}>⚙️</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
 
-        <div className="space-y-4">
-          {reminders.map(reminder => (
-            <div key={reminder.id} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
-              <div className="flex items-center space-x-3">
-                <div className="text-2xl">{getNotificationIcon(reminder.type)}</div>
-                <div>
-                  <h4 className="font-medium text-gray-900">{reminder.title}</h4>
-                  <p className="text-sm text-gray-600">{reminder.message}</p>
-                </div>
-              </div>
-              <div className="flex items-center space-x-3">
-                <input
-                  type="time"
-                  value={reminder.time}
-                  onChange={(e) => updateReminderTime(reminder.id, e.target.value)}
-                  className="px-3 py-1 border border-gray-300 rounded-lg text-sm"
+      {/* Estatísticas */}
+      <View style={styles.statsContainer}>
+        <View style={styles.statCard}>
+          <Text style={styles.statNumber}>{notifications.length}</Text>
+          <Text style={styles.statLabel}>Total</Text>
+        </View>
+        <View style={styles.statCard}>
+          <Text style={styles.statNumber}>{unreadCount}</Text>
+          <Text style={styles.statLabel}>Não lidas</Text>
+        </View>
+        <View style={styles.statCard}>
+          <Text style={styles.statNumber}>{reminders.filter(r => r.enabled).length}</Text>
+          <Text style={styles.statLabel}>Ativos</Text>
+        </View>
+      </View>
+
+      {/* Lembretes */}
+      <View style={styles.section}>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Lembretes</Text>
+          <Text style={styles.sectionSubtitle}>
+            {reminders.filter(r => r.enabled).length} ativos
+          </Text>
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          {reminders.map((reminder) => (
+            <View key={reminder.id} style={styles.reminderCard}>
+              <View style={styles.reminderHeader}>
+                <Text style={styles.reminderIcon}>{getNotificationIcon(reminder.type)}</Text>
+                <Switch
+                  value={reminder.enabled}
+                  onValueChange={() => toggleReminder(reminder.id)}
+                  trackColor={{ false: '#e5e7eb', true: '#3b82f6' }}
+                  thumbColor={reminder.enabled ? '#ffffff' : '#ffffff'}
                 />
-                <button
-                  onClick={() => toggleReminder(reminder.id)}
-                  className={`px-3 py-1 rounded-lg text-sm transition-colors ${
-                    reminder.enabled
-                      ? 'bg-green-500 text-white'
-                      : 'bg-gray-300 text-gray-600'
-                  }`}
-                >
-                  {reminder.enabled ? 'Ativo' : 'Inativo'}
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Notification History */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-        <h3 className="text-lg font-semibold text-gray-900 mb-4">Histórico de Notificações</h3>
-        
-        {notifications.length === 0 ? (
-          <div className="text-center py-8">
-            <div className="text-4xl mb-4">🔔</div>
-            <p className="text-gray-600">Nenhuma notificação ainda</p>
-          </div>
-        ) : (
-          <div className="space-y-3 max-h-96 overflow-y-auto">
-            {notifications.map(notification => (
-              <div
-                key={notification.id}
-                className={`flex items-start space-x-3 p-3 rounded-lg border transition-colors ${
-                  notification.read ? 'bg-gray-50 border-gray-200' : 'bg-blue-50 border-blue-200'
-                }`}
+              </View>
+              <Text style={styles.reminderTitle}>{reminder.title}</Text>
+              <Text style={styles.reminderMessage}>{reminder.message}</Text>
+              <Text style={styles.reminderTime}>{reminder.time}</Text>
+              <View style={styles.reminderDays}>
+                {reminder.days.map((day) => (
+                  <Text key={day} style={styles.dayBadge}>
+                    {getDayName(day)}
+                  </Text>
+                ))}
+              </View>
+              <TouchableOpacity
+                style={styles.deleteButton}
+                onPress={() => deleteReminder(reminder.id)}
               >
-                <div className="text-xl">{getNotificationIcon(notification.type)}</div>
-                <div className="flex-1">
-                  <h4 className="font-medium text-gray-900">{notification.title}</h4>
-                  <p className="text-sm text-gray-600">{notification.message}</p>
-                  <p className="text-xs text-gray-500 mt-1">
-                    {new Date(notification.timestamp).toLocaleString('pt-BR')}
-                  </p>
-                </div>
-                <div className="flex space-x-2">
-                  {!notification.read && (
-                    <button
-                      onClick={() => markNotificationAsRead(notification.id)}
-                      className="text-blue-600 hover:text-blue-800 text-sm"
-                    >
-                      Marcar como lida
-                    </button>
-                  )}
-                  <button
-                    onClick={() => deleteNotification(notification.id)}
-                    className="text-red-600 hover:text-red-800 text-sm"
-                  >
-                    Excluir
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+                <Text style={styles.deleteButtonText}>🗑️</Text>
+              </TouchableOpacity>
+            </View>
+          ))}
+        </ScrollView>
+      </View>
 
-      {/* Quick Actions */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-        <h3 className="text-lg font-semibold text-gray-900 mb-4">Ações Rápidas</h3>
-        <div className="grid grid-cols-2 gap-4">
-          <button
-            onClick={() => {
-              addNotification({
-                id: Date.now(),
-                title: 'Lembrete Personalizado 📝',
-                message: 'Você pode criar lembretes personalizados nas configurações',
-                type: 'system',
-                timestamp: new Date().toISOString(),
-                read: false
-              });
-            }}
-            className="p-4 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors"
-          >
-            <div className="text-2xl mb-2">📝</div>
-            <div className="text-sm font-medium text-blue-900">Criar Lembrete</div>
-          </button>
-          <button
-            onClick={() => {
-              addNotification({
-                id: Date.now(),
-                title: 'Parabéns! 🎉',
-                message: 'Você completou 7 dias seguidos registrando seu humor!',
-                type: 'achievement',
-                timestamp: new Date().toISOString(),
-                read: false
-              });
-            }}
-            className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg hover:bg-yellow-100 transition-colors"
-          >
-            <div className="text-2xl mb-2">🏆</div>
-            <div className="text-sm font-medium text-yellow-900">Testar Conquista</div>
-          </button>
-        </div>
-      </div>
-    </div>
+      {/* Notificações */}
+      <View style={styles.section}>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Notificações</Text>
+          {notifications.length > 0 && (
+            <TouchableOpacity onPress={clearAllNotifications}>
+              <Text style={styles.clearButton}>Limpar todas</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+        <ScrollView style={styles.notificationsList} showsVerticalScrollIndicator={false}>
+          {notifications.length === 0 ? (
+            <View style={styles.emptyState}>
+              <Text style={styles.emptyStateIcon}>🔔</Text>
+              <Text style={styles.emptyStateTitle}>Nenhuma notificação</Text>
+              <Text style={styles.emptyStateText}>
+                Suas notificações aparecerão aqui
+              </Text>
+            </View>
+          ) : (
+            notifications.map((notification) => (
+              <TouchableOpacity
+                key={notification.id}
+                style={[
+                  styles.notificationCard,
+                  !notification.read && styles.notificationUnread,
+                ]}
+                onPress={() => markAsRead(notification.id)}
+              >
+                <View style={styles.notificationIcon}>
+                  <Text style={styles.notificationIconText}>
+                    {getNotificationIcon(notification.type)}
+                  </Text>
+                </View>
+                <View style={styles.notificationContent}>
+                  <Text style={styles.notificationTitle}>{notification.title}</Text>
+                  <Text style={styles.notificationMessage}>{notification.message}</Text>
+                  <Text style={styles.notificationTime}>
+                    {new Date(notification.timestamp).toLocaleString('pt-BR')}
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  style={styles.notificationDelete}
+                  onPress={() => deleteNotification(notification.id)}
+                >
+                  <Text style={styles.notificationDeleteText}>×</Text>
+                </TouchableOpacity>
+              </TouchableOpacity>
+            ))
+          )}
+        </ScrollView>
+      </View>
+
+      {/* Modal Adicionar Lembrete */}
+      <Modal
+        visible={showAddReminder}
+        transparent={true}
+        animationType="slide"
+        onRequestClose={() => setShowAddReminder(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Novo Lembrete</Text>
+            
+            <TextInput
+              style={styles.input}
+              placeholder="Título do lembrete"
+              value={newReminder.title}
+              onChangeText={(text) => setNewReminder({ ...newReminder, title: text })}
+            />
+            
+            <TextInput
+              style={styles.input}
+              placeholder="Mensagem"
+              value={newReminder.message}
+              onChangeText={(text) => setNewReminder({ ...newReminder, message: text })}
+              multiline
+            />
+            
+            <TextInput
+              style={styles.input}
+              placeholder="Horário (HH:MM)"
+              value={newReminder.time}
+              onChangeText={(text) => setNewReminder({ ...newReminder, time: text })}
+            />
+
+            <View style={styles.modalActions}>
+              <TouchableOpacity
+                style={styles.cancelButton}
+                onPress={() => setShowAddReminder(false)}
+              >
+                <Text style={styles.cancelButtonText}>Cancelar</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.addButton} onPress={addReminder}>
+                <Text style={styles.addButtonText}>Adicionar</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Modal Configurações */}
+      <Modal
+        visible={showSettings}
+        transparent={true}
+        animationType="slide"
+        onRequestClose={() => setShowSettings(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Configurações</Text>
+            
+            <View style={styles.settingItem}>
+              <Text style={styles.settingLabel}>Notificações Push</Text>
+              <Switch value={true} />
+            </View>
+            
+            <View style={styles.settingItem}>
+              <Text style={styles.settingLabel}>Som</Text>
+              <Switch value={true} />
+            </View>
+            
+            <View style={styles.settingItem}>
+              <Text style={styles.settingLabel}>Vibração</Text>
+              <Switch value={true} />
+            </View>
+
+            <TouchableOpacity
+              style={styles.closeButton}
+              onPress={() => setShowSettings(false)}
+            >
+              <Text style={styles.closeButtonText}>Fechar</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+    </View>
   );
 };
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#f8fafc',
+  },
+  header: {
+    backgroundColor: '#ffffff',
+    padding: 20,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderBottomWidth: 1,
+    borderBottomColor: '#e5e7eb',
+  },
+  headerTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#1f2937',
+  },
+  headerActions: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  headerButton: {
+    backgroundColor: '#3b82f6',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 8,
+  },
+  headerButtonText: {
+    color: '#ffffff',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  statsContainer: {
+    flexDirection: 'row',
+    padding: 16,
+    gap: 12,
+  },
+  statCard: {
+    flex: 1,
+    backgroundColor: '#ffffff',
+    padding: 16,
+    borderRadius: 12,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+  },
+  statNumber: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#3b82f6',
+    marginBottom: 4,
+  },
+  statLabel: {
+    fontSize: 12,
+    color: '#6b7280',
+    textTransform: 'uppercase',
+    fontWeight: '500',
+  },
+  section: {
+    marginBottom: 24,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    marginBottom: 12,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#1f2937',
+  },
+  sectionSubtitle: {
+    fontSize: 14,
+    color: '#6b7280',
+  },
+  clearButton: {
+    fontSize: 14,
+    color: '#ef4444',
+    fontWeight: '500',
+  },
+  reminderCard: {
+    width: 200,
+    backgroundColor: '#ffffff',
+    padding: 16,
+    marginRight: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  reminderHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  reminderIcon: {
+    fontSize: 24,
+  },
+  reminderTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#1f2937',
+    marginBottom: 4,
+  },
+  reminderMessage: {
+    fontSize: 14,
+    color: '#6b7280',
+    marginBottom: 8,
+    lineHeight: 18,
+  },
+  reminderTime: {
+    fontSize: 12,
+    color: '#3b82f6',
+    fontWeight: '500',
+    marginBottom: 8,
+  },
+  reminderDays: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 4,
+  },
+  dayBadge: {
+    fontSize: 10,
+    color: '#6b7280',
+    backgroundColor: '#f3f4f6',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 8,
+  },
+  deleteButton: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+  },
+  deleteButtonText: {
+    fontSize: 16,
+    color: '#ef4444',
+  },
+  notificationsList: {
+    paddingHorizontal: 16,
+  },
+  notificationCard: {
+    backgroundColor: '#ffffff',
+    padding: 16,
+    marginBottom: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+  notificationUnread: {
+    borderLeftWidth: 4,
+    borderLeftColor: '#3b82f6',
+    backgroundColor: '#f0f9ff',
+  },
+  notificationIcon: {
+    width: 40,
+    height: 40,
+    backgroundColor: '#dbeafe',
+    borderRadius: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  notificationIconText: {
+    fontSize: 20,
+  },
+  notificationContent: {
+    flex: 1,
+  },
+  notificationTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#1f2937',
+    marginBottom: 4,
+  },
+  notificationMessage: {
+    fontSize: 14,
+    color: '#6b7280',
+    marginBottom: 8,
+    lineHeight: 18,
+  },
+  notificationTime: {
+    fontSize: 12,
+    color: '#9ca3af',
+  },
+  notificationDelete: {
+    width: 24,
+    height: 24,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  notificationDeleteText: {
+    fontSize: 20,
+    color: '#ef4444',
+    fontWeight: 'bold',
+  },
+  emptyState: {
+    alignItems: 'center',
+    paddingVertical: 40,
+  },
+  emptyStateIcon: {
+    fontSize: 48,
+    marginBottom: 16,
+  },
+  emptyStateTitle: {
+    fontSize: 18,
+    fontWeight: '500',
+    color: '#1f2937',
+    marginBottom: 8,
+  },
+  emptyStateText: {
+    fontSize: 14,
+    color: '#6b7280',
+    textAlign: 'center',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  modalContent: {
+    backgroundColor: '#ffffff',
+    borderRadius: 20,
+    padding: 24,
+    width: width - 40,
+    maxHeight: height * 0.8,
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#1f2937',
+    marginBottom: 20,
+    textAlign: 'center',
+  },
+  input: {
+    borderWidth: 1,
+    borderColor: '#d1d5db',
+    borderRadius: 8,
+    padding: 12,
+    marginBottom: 16,
+    fontSize: 16,
+  },
+  modalActions: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  cancelButton: {
+    flex: 1,
+    backgroundColor: '#f3f4f6',
+    paddingVertical: 12,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  cancelButtonText: {
+    color: '#6b7280',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  addButton: {
+    flex: 1,
+    backgroundColor: '#3b82f6',
+    paddingVertical: 12,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  addButtonText: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  settingItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f3f4f6',
+  },
+  settingLabel: {
+    fontSize: 16,
+    color: '#1f2937',
+  },
+  closeButton: {
+    backgroundColor: '#3b82f6',
+    paddingVertical: 12,
+    borderRadius: 8,
+    alignItems: 'center',
+    marginTop: 20,
+  },
+  closeButtonText: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+});
 
 export default NotificationSystem;

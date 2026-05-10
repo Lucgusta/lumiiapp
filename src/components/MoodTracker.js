@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
 import { getStorageData, saveMoodEntry } from '../utils/storage';
 import { useTheme } from '../contexts/ThemeContext';
 
@@ -12,6 +13,7 @@ export default function MoodTracker({ onMoodSelect }) {
   const { getThemeClasses } = useTheme();
   const [selectedMood, setSelectedMood] = useState(null);
   const [showMessage, setShowMessage] = useState(false);
+  const [fadeAnim] = useState(new Animated.Value(0));
   
   const themeClasses = getThemeClasses();
 
@@ -45,7 +47,21 @@ export default function MoodTracker({ onMoodSelect }) {
     
     // Mostrar mensagem de confirmação
     setShowMessage(true);
-    setTimeout(() => setShowMessage(false), 2000);
+    
+    // Animar fade in
+    Animated.timing(fadeAnim, {
+      toValue: 1,
+      duration: 300,
+      useNativeDriver: true,
+    }).start();
+    
+    setTimeout(() => {
+      Animated.timing(fadeAnim, {
+        toValue: 0,
+        duration: 300,
+        useNativeDriver: true,
+      }).start(() => setShowMessage(false));
+    }, 2000);
   }
 
   const getMoodMessage = (moodValue) => {
@@ -58,39 +74,110 @@ export default function MoodTracker({ onMoodSelect }) {
   };
 
   return (
-    <div className={`${themeClasses.card} rounded-lg p-6`}>
-      <h3 className={`text-lg font-semibold mb-4 ${themeClasses.text} text-center`}>
+    <View style={[styles.container, { backgroundColor: themeClasses.card }]}>
+      <Text style={[styles.title, { color: themeClasses.text }]}>
         Como você está se sentindo hoje?
-      </h3>
+      </Text>
       
-      <div className="flex justify-center gap-6 mb-4">
+      <View style={styles.moodsContainer}>
         {MOODS.map((mood) => (
-          <button
+          <TouchableOpacity
             key={mood.value}
-            onClick={() => handleMoodSelect(mood.value)}
-            className={`flex flex-col items-center p-4 rounded-lg transition-all duration-200 hover:scale-105 ${
+            onPress={() => handleMoodSelect(mood.value)}
+            style={[
+              styles.moodButton,
               selectedMood === mood.value
-                ? themeClasses.primary + ' shadow-lg'
-                : themeClasses.button + ' hover:bg-opacity-80'
-            }`}
+                ? { backgroundColor: themeClasses.primary, shadowOpacity: 0.3 }
+                : { backgroundColor: themeClasses.button }
+            ]}
           >
-            <span className="text-3xl mb-2">{mood.icon}</span>
-            <span className="text-sm font-medium">{mood.label}</span>
-          </button>
+            <Text style={styles.moodIcon}>{mood.icon}</Text>
+            <Text style={[styles.moodLabel, { color: selectedMood === mood.value ? '#FFFFFF' : themeClasses.text }]}>
+              {mood.label}
+            </Text>
+          </TouchableOpacity>
         ))}
-      </div>
+      </View>
 
       {showMessage && selectedMood !== null && (
-        <div className={`text-center p-3 ${themeClasses.success} rounded-lg animate-fade-in`}>
-          {getMoodMessage(selectedMood)}
-        </div>
+        <Animated.View 
+          style={[
+            styles.messageContainer,
+            { backgroundColor: themeClasses.success },
+            { opacity: fadeAnim }
+          ]}
+        >
+          <Text style={styles.messageText}>
+            {getMoodMessage(selectedMood)}
+          </Text>
+        </Animated.View>
       )}
 
       {selectedMood !== null && !showMessage && (
-        <div className={`text-center text-sm ${themeClasses.textSecondary}`}>
-          Humor registrado com sucesso!
-        </div>
+        <View style={styles.successContainer}>
+          <Text style={[styles.successText, { color: themeClasses.textSecondary }]}>
+            Humor registrado com sucesso!
+          </Text>
+        </View>
       )}
-    </div>
+    </View>
   );
-} 
+}
+
+const styles = StyleSheet.create({
+  container: {
+    borderRadius: 12,
+    padding: 24,
+  },
+  title: {
+    fontSize: 18,
+    fontWeight: '600',
+    marginBottom: 16,
+    textAlign: 'center',
+  },
+  moodsContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 24,
+    marginBottom: 16,
+  },
+  moodButton: {
+    alignItems: 'center',
+    padding: 16,
+    borderRadius: 12,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowRadius: 8,
+    elevation: 3,
+    minWidth: 80,
+  },
+  moodIcon: {
+    fontSize: 32,
+    marginBottom: 8,
+  },
+  moodLabel: {
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  messageContainer: {
+    alignItems: 'center',
+    padding: 12,
+    borderRadius: 8,
+    marginTop: 8,
+  },
+  messageText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    textAlign: 'center',
+  },
+  successContainer: {
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  successText: {
+    fontSize: 14,
+  },
+}); 

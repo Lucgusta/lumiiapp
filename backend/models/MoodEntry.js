@@ -123,7 +123,7 @@ moodEntrySchema.virtual('moodDescription').get(function() {
 // Método estático para obter estatísticas do usuário
 moodEntrySchema.statics.getUserStats = async function(userId) {
   const stats = await this.aggregate([
-    { $match: { user: mongoose.Types.ObjectId(userId) } },
+    { $match: { user: new mongoose.Types.ObjectId(userId) } },
     {
       $group: {
         _id: null,

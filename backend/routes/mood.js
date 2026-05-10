@@ -1,4 +1,5 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const MoodEntry = require('../models/MoodEntry');
 const User = require('../models/User');
 const { auth } = require('../middleware/auth');
@@ -246,7 +247,7 @@ router.get('/stats', auth, async (req, res) => {
     const stats = await MoodEntry.aggregate([
       {
         $match: {
-          user: require('mongoose').Types.ObjectId(req.user.userId),
+          user: new mongoose.Types.ObjectId(req.user.userId),
           createdAt: { $gte: startDate }
         }
       },
@@ -271,7 +272,7 @@ router.get('/stats', auth, async (req, res) => {
     const weeklyDistribution = await MoodEntry.aggregate([
       {
         $match: {
-          user: require('mongoose').Types.ObjectId(req.user.userId),
+          user: new mongoose.Types.ObjectId(req.user.userId),
           createdAt: { $gte: startDate }
         }
       },

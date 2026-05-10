@@ -1,6 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import MoodTracker from '../components/MoodTracker';
-import MoodChart from '../components/MoodChart';
+import {
+  View,
+  Text,
+  ScrollView,
+  TextInput,
+  TouchableOpacity,
+  Alert,
+  SafeAreaView,
+  StyleSheet,
+} from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import MoodTracker from '../components/MoodTracker.js';
+import MoodChart from '../components/MoodChart.js';
 import { getStorageData, saveMoodEntry } from '../utils/storage';
 
 export default function Diario() {
@@ -23,7 +34,7 @@ export default function Diario() {
 
   const handleSaveEntry = () => {
     if (selectedMood === null) {
-      alert('Por favor, selecione como você está se sentindo primeiro.');
+      Alert.alert('Atenção', 'Por favor, selecione como você está se sentindo primeiro.');
       return;
     }
 
@@ -69,122 +80,292 @@ export default function Diario() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4 pb-20">
-      {/* Header */}
-      <div className="text-center mb-6">
-        <h1 className="text-3xl font-bold text-gray-800 mb-2">
-          📝 Seu Diário
-        </h1>
-        <p className="text-gray-600">
-          Registre seus pensamentos e sentimentos
-        </p>
-      </div>
+    <SafeAreaView style={styles.container}>
+      <LinearGradient
+        colors={['#EBF4FF', '#E0E7FF']}
+        style={styles.gradient}
+      >
+        <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+          {/* Header */}
+          <View style={styles.header}>
+            <Text style={styles.title}>📝 Seu Diário</Text>
+            <Text style={styles.subtitle}>
+              Registre seus pensamentos e sentimentos
+            </Text>
+          </View>
 
-      {/* Nova Entrada */}
-      <div className="bg-white rounded-2xl p-6 mb-6 shadow-lg animate-fade-in">
-        <h2 className="text-xl font-semibold text-gray-800 mb-4">
-          Como você está se sentindo hoje?
-        </h2>
-        
-        <div className="mb-4">
-          <MoodTracker onMoodSelect={handleMoodSelect} />
-          {selectedMood !== null && (
-            <p className="text-center text-sm text-gray-600 mt-2">
-              Selecionado: {getMoodEmoji(selectedMood)} {getMoodText(selectedMood)}
-            </p>
+          {/* Nova Entrada */}
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>
+              Como você está se sentindo hoje?
+            </Text>
+            
+            <View style={styles.moodSection}>
+              <MoodTracker onMoodSelect={handleMoodSelect} />
+              {selectedMood !== null && (
+                <Text style={styles.moodSelected}>
+                  Selecionado: {getMoodEmoji(selectedMood)} {getMoodText(selectedMood)}
+                </Text>
+              )}
+            </View>
+
+            <View style={styles.noteSection}>
+              <Text style={styles.label}>
+                Quer compartilhar algo mais?
+              </Text>
+              <TextInput
+                value={currentNote}
+                onChangeText={setCurrentNote}
+                placeholder="Escreva sobre seu dia, sentimentos, ou qualquer coisa que queira registrar..."
+                style={styles.textInput}
+                multiline
+                numberOfLines={4}
+                textAlignVertical="top"
+              />
+            </View>
+
+            <TouchableOpacity
+              onPress={handleSaveEntry}
+              disabled={selectedMood === null}
+              style={[
+                styles.saveButton,
+                selectedMood === null && styles.saveButtonDisabled
+              ]}
+            >
+              <Text style={[
+                styles.saveButtonText,
+                selectedMood === null && styles.saveButtonTextDisabled
+              ]}>
+                Salvar Entrada
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Gráfico de Humor */}
+          {entries.length > 0 && (
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>
+                📊 Seu Humor ao Longo do Tempo
+              </Text>
+              <MoodChart entries={entries} />
+            </View>
           )}
-        </div>
 
-        <div className="mb-4">
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Quer compartilhar algo mais?
-          </label>
-          <textarea
-            value={currentNote}
-            onChange={(e) => setCurrentNote(e.target.value)}
-            placeholder="Escreva sobre seu dia, sentimentos, ou qualquer coisa que queira registrar..."
-            className="w-full p-4 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
-            rows={4}
-          />
-        </div>
+          {/* Histórico de Entradas */}
+          {entries.length > 0 && (
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>
+                📚 Histórico de Entradas
+              </Text>
+              
+              <View style={styles.entriesList}>
+                {entries.slice(0, 10).map((entry) => (
+                  <View key={entry.id} style={styles.entryItem}>
+                    <View style={styles.entryHeader}>
+                      <View style={styles.entryMood}>
+                        <Text style={styles.entryEmoji}>{getMoodEmoji(entry.mood)}</Text>
+                        <Text style={styles.entryMoodText}>
+                          {getMoodText(entry.mood)}
+                        </Text>
+                      </View>
+                      <Text style={styles.entryDate}>
+                        {formatDate(entry.timestamp)}
+                      </Text>
+                    </View>
+                    
+                    {entry.note && (
+                      <Text style={styles.entryNote}>
+                        {entry.note}
+                      </Text>
+                    )}
+                  </View>
+                ))}
+              </View>
 
-        <button
-          onClick={handleSaveEntry}
-          disabled={selectedMood === null}
-          className={`w-full py-3 rounded-xl font-medium transition-all duration-200 ${
-            selectedMood === null
-              ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-              : 'bg-blue-500 text-white hover:bg-blue-600 hover:scale-105'
-          }`}
-        >
-          Salvar Entrada
-        </button>
-      </div>
-
-      {/* Gráfico de Humor */}
-      {entries.length > 0 && (
-        <div className="bg-white rounded-2xl p-6 mb-6 shadow-lg animate-slide-up">
-          <h2 className="text-xl font-semibold text-gray-800 mb-4">
-            📊 Seu Humor ao Longo do Tempo
-          </h2>
-          <MoodChart entries={entries} />
-        </div>
-      )}
-
-      {/* Histórico de Entradas */}
-      {entries.length > 0 && (
-        <div className="bg-white rounded-2xl p-6 shadow-lg animate-slide-up">
-          <h2 className="text-xl font-semibold text-gray-800 mb-4">
-            📚 Histórico de Entradas
-          </h2>
-          
-          <div className="space-y-4">
-            {entries.slice(0, 10).map((entry) => (
-              <div
-                key={entry.id}
-                className="border border-gray-200 rounded-xl p-4 hover:shadow-md transition-shadow"
-              >
-                <div className="flex justify-between items-start mb-2">
-                  <div className="flex items-center gap-2">
-                    <span className="text-2xl">{getMoodEmoji(entry.mood)}</span>
-                    <span className="font-medium text-gray-800">
-                      {getMoodText(entry.mood)}
-                    </span>
-                  </div>
-                  <span className="text-sm text-gray-500">
-                    {formatDate(entry.timestamp)}
-                  </span>
-                </div>
-                
-                {entry.note && (
-                  <p className="text-gray-700 text-sm leading-relaxed">
-                    {entry.note}
-                  </p>
-                )}
-              </div>
-            ))}
-          </div>
-
-          {entries.length > 10 && (
-            <p className="text-center text-sm text-gray-500 mt-4">
-              Mostrando as 10 entradas mais recentes de {entries.length} total
-            </p>
+              {entries.length > 10 && (
+                <Text style={styles.entriesCount}>
+                  Mostrando as 10 entradas mais recentes de {entries.length} total
+                </Text>
+              )}
+            </View>
           )}
-        </div>
-      )}
 
-      {/* Mensagem quando não há entradas */}
-      {entries.length === 0 && (
-        <div className="bg-white rounded-2xl p-8 text-center shadow-lg animate-fade-in">
-          <div className="text-6xl mb-4">📝</div>
-          <h3 className="text-lg font-semibold text-gray-800 mb-2">
-            Nenhuma entrada ainda
-          </h3>
-          <p className="text-gray-600">
-            Comece registrando como você está se sentindo hoje!
-          </p>
-        </div>
-      )}
-    </div>
+          {/* Mensagem quando não há entradas */}
+          {entries.length === 0 && (
+            <View style={styles.emptyCard}>
+              <Text style={styles.emptyEmoji}>📝</Text>
+              <Text style={styles.emptyTitle}>
+                Nenhuma entrada ainda
+              </Text>
+              <Text style={styles.emptyText}>
+                Comece registrando como você está se sentindo hoje!
+              </Text>
+            </View>
+          )}
+        </ScrollView>
+      </LinearGradient>
+    </SafeAreaView>
   );
-} 
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  gradient: {
+    flex: 1,
+  },
+  scrollView: {
+    flex: 1,
+    padding: 16,
+    paddingBottom: 80,
+  },
+  header: {
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    color: '#1F2937',
+    marginBottom: 8,
+  },
+  subtitle: {
+    fontSize: 16,
+    color: '#6B7280',
+  },
+  card: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 24,
+    marginBottom: 24,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  cardTitle: {
+    fontSize: 20,
+    fontWeight: '600',
+    color: '#1F2937',
+    marginBottom: 16,
+  },
+  moodSection: {
+    marginBottom: 16,
+  },
+  moodSelected: {
+    textAlign: 'center',
+    fontSize: 14,
+    color: '#6B7280',
+    marginTop: 8,
+  },
+  noteSection: {
+    marginBottom: 16,
+  },
+  label: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#374151',
+    marginBottom: 8,
+  },
+  textInput: {
+    width: '100%',
+    padding: 16,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#D1D5DB',
+    fontSize: 16,
+    minHeight: 100,
+  },
+  saveButton: {
+    backgroundColor: '#3B82F6',
+    paddingVertical: 12,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  saveButtonDisabled: {
+    backgroundColor: '#D1D5DB',
+  },
+  saveButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '500',
+  },
+  saveButtonTextDisabled: {
+    color: '#6B7280',
+  },
+  entriesList: {
+    gap: 16,
+  },
+  entryItem: {
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    borderRadius: 12,
+    padding: 16,
+  },
+  entryHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 8,
+  },
+  entryMood: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  entryEmoji: {
+    fontSize: 24,
+  },
+  entryMoodText: {
+    fontWeight: '500',
+    color: '#1F2937',
+  },
+  entryDate: {
+    fontSize: 14,
+    color: '#6B7280',
+  },
+  entryNote: {
+    color: '#374151',
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  entriesCount: {
+    textAlign: 'center',
+    fontSize: 14,
+    color: '#6B7280',
+    marginTop: 16,
+  },
+  emptyCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 32,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  emptyEmoji: {
+    fontSize: 48,
+    marginBottom: 16,
+  },
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#1F2937',
+    marginBottom: 8,
+  },
+  emptyText: {
+    color: '#6B7280',
+    textAlign: 'center',
+  },
+}); 

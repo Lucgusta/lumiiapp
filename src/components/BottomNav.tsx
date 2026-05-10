@@ -1,5 +1,4 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
 
 const navItems = [
   { label: 'Início', icon: '🏠', path: '/' },
@@ -10,7 +9,12 @@ const navItems = [
 ];
 
 export default function BottomNav() {
-  const navigate = useNavigate();
+  const navigate = (path: string) => {
+    if (typeof window !== 'undefined') {
+      window.location.href = path;
+    }
+  };
+
   return (
     <nav className="fixed bottom-0 left-0 w-full bg-surface border-t border-gray-200 flex justify-around py-2 z-10">
       {navItems.map((item) => (

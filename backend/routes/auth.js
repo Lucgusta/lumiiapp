@@ -1,7 +1,7 @@
 const express = require('express');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
-const auth = require('../middleware/auth');
+const { auth } = require('../middleware/auth');
 const rateLimit = require('express-rate-limit');
 
 const router = express.Router();
@@ -89,54 +89,145 @@ router.post('/register', async (req, res) => {
   }
 });
 
+// @route   POST /api/auth/login-temp
+// @desc    Login temporário para testes
+// @access  Public
+router.post('/login-temp', async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    
+    // Login temporário para desenvolvimento - sempre funciona com credenciais específicas
+    if (email === 'teste@lumii.com' && password === 'teste123') {
+      const mockUser = {
+        _id: '507f1f77bcf86cd799439011',
+        name: 'Usuário Teste',
+        email: 'teste@lumii.com',
+        role: 'user',
+        avatar: 'https://via.placeholder.com/150/3b82f6/ffffff?text=T',
+        stats: {
+          totalEntries: 15,
+          currentStreak: 3,
+          longestStreak: 8,
+          averageMood: 3.8,
+          totalExercises: 8
+        },
+        preferences: {
+          theme: 'auto',
+          notifications: { email: true, push: false, reminders: true }
+        }
+      };
+      
+      const token = generateToken(mockUser._id);
+      
+      return res.json({
+        success: true,
+        message: 'Login realizado com sucesso!',
+        token,
+        user: mockUser
+      });
+    }
+    
+    return res.status(401).json({
+      success: false,
+      error: 'Credenciais inválidas'
+    });
+  } catch (error) {
+    console.error('Erro no login temporário:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Erro interno do servidor'
+    });
+  }
+});
+
 // @route   POST /api/auth/login
 // @desc    Login do usuário
 // @access  Public
-router.post('/login', authLimiter, async (req, res) => {
+console.log('📝 Rota de login registrada');
+router.post('/login', async (req, res) => {
   try {
+    console.log('🚀 === ROTA DE LOGIN EXECUTADA ===');
+    console.log('📨 Dados recebidos:', req.body);
     const { email, password } = req.body;
+    console.log('🔐 Tentativa de login:', { email, password: password ? '***' : 'undefined' });
+    console.log('🔐 Tipos:', { emailType: typeof email, passwordType: typeof password });
 
     // Validações
     if (!email || !password) {
+      console.log('❌ Dados faltando:', { email: !!email, password: !!password });
       return res.status(400).json({
+        success: false,
         error: 'Email e senha são obrigatórios'
       });
     }
 
     // Buscar usuário com senha
+    console.log('🔍 Buscando usuário com email:', email);
+    console.log('🔗 Estado da conexão MongoDB:', require('mongoose').connection.readyState);
     const user = await User.findOne({ email }).select('+password');
+    console.log('👤 Usuário encontrado:', !!user);
+    
+    if (user) {
+      console.log('✅ Dados do usuário:', {
+        id: user._id,
+        email: user.email,
+        name: user.name,
+        isActive: user.isActive,
+        hasPassword: !!user.password
+      });
+    } else {
+      console.log('❌ Nenhum usuário encontrado no banco para:', email);
+      // Vamos verificar se há usuários no banco
+      const totalUsers = await User.countDocuments();
+      console.log('📊 Total de usuários no banco:', totalUsers);
+    }
+    
     if (!user) {
+      console.log('❌ Usuário não encontrado para email:', email);
       return res.status(401).json({
+        success: false,
         error: 'Credenciais inválidas'
       });
     }
 
     // Verificar se usuário está ativo
     if (!user.isActive) {
+      console.log('❌ Usuário inativo:', email);
       return res.status(401).json({
+        success: false,
         error: 'Conta desativada'
       });
     }
 
     // Verificar senha
+    console.log('🔑 Verificando senha...');
     const isPasswordValid = await user.comparePassword(password);
+    console.log('🔑 Senha válida:', isPasswordValid);
+    
     if (!isPasswordValid) {
+      console.log('❌ Senha inválida para:', email);
       return res.status(401).json({
+        success: false,
         error: 'Credenciais inválidas'
       });
     }
 
     // Gerar token
+    console.log('🎫 Gerando token para usuário ID:', user._id);
     const token = generateToken(user._id);
+    console.log('🎫 Token gerado:', token ? 'Sim' : 'Não');
 
     // Atualizar último login
     user.lastLogin = new Date();
     await user.save();
+    console.log('✅ Login realizado com sucesso para:', email);
 
     res.json({
+      success: true,
       message: 'Login realizado com sucesso!',
       token,
       user: {
+        _id: user._id,
         id: user._id,
         name: user.name,
         email: user.email,

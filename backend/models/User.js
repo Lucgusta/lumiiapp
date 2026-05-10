@@ -74,7 +74,6 @@ const userSchema = new mongoose.Schema({
 });
 
 // Índices para performance
-userSchema.index({ email: 1 });
 userSchema.index({ 'stats.lastActive': -1 });
 userSchema.index({ role: 1 });
 

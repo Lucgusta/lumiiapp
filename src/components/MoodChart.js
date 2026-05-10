@@ -141,30 +141,27 @@ const MoodChart = ({ data = [], period = 'week' }) => {
   };
 
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+    <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-md border border-gray-100 dark:border-gray-800 p-6 max-w-3xl mx-auto transition-all">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h3 className="text-lg font-semibold text-gray-900">Seu Progresso</h3>
-          <p className="text-sm text-gray-600">Acompanhe sua jornada de bem-estar</p>
+          <h3 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-gray-100">Seu Progresso</h3>
+          <p className="text-sm text-gray-600 dark:text-gray-400">Acompanhe sua jornada de bem-estar</p>
         </div>
         <div className="flex items-center space-x-2">
           <span className="text-2xl">{getTrendIcon()}</span>
-          <span className={`text-sm font-medium ${getTrendColor()}`}>
-            {getTrendText()}
-          </span>
+          <span className={`text-sm font-medium ${getTrendColor()}`}>{getTrendText()}</span>
         </div>
       </div>
-
       {/* Controls */}
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex flex-wrap items-center justify-between mb-4 gap-2">
         <div className="flex space-x-2">
           <button
             onClick={() => setChartType('line')}
             className={`px-3 py-1 text-sm rounded-lg transition-colors ${
               chartType === 'line' 
                 ? 'bg-blue-500 text-white' 
-                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
             }`}
           >
             Linha
@@ -174,7 +171,7 @@ const MoodChart = ({ data = [], period = 'week' }) => {
             className={`px-3 py-1 text-sm rounded-lg transition-colors ${
               chartType === 'calendar' 
                 ? 'bg-blue-500 text-white' 
-                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
             }`}
           >
             Calendário
@@ -184,20 +181,19 @@ const MoodChart = ({ data = [], period = 'week' }) => {
             className={`px-3 py-1 text-sm rounded-lg transition-colors ${
               chartType === 'radar' 
                 ? 'bg-blue-500 text-white' 
-                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
             }`}
           >
             Resumo
           </button>
         </div>
-
         <div className="flex space-x-2">
           <button
             onClick={() => setSelectedPeriod('week')}
             className={`px-3 py-1 text-sm rounded-lg transition-colors ${
               selectedPeriod === 'week' 
                 ? 'bg-green-500 text-white' 
-                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
             }`}
           >
             Semana
@@ -207,63 +203,52 @@ const MoodChart = ({ data = [], period = 'week' }) => {
             className={`px-3 py-1 text-sm rounded-lg transition-colors ${
               selectedPeriod === 'month' 
                 ? 'bg-green-500 text-white' 
-                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
             }`}
           >
             Mês
           </button>
         </div>
       </div>
-
       {/* Chart */}
       <div className="mb-6">
         {chartType === 'line' && renderLineChart()}
         {chartType === 'calendar' && renderCalendarChart()}
         {chartType === 'radar' && renderRadarChart()}
       </div>
-
       {/* Stats */}
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="text-center">
-          <div className="text-2xl font-bold text-gray-900">{chartData.length}</div>
-          <div className="text-sm text-gray-600">Dias Registrados</div>
+          <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">{chartData.length}</div>
+          <div className="text-sm text-gray-600 dark:text-gray-400">Dias Registrados</div>
         </div>
         <div className="text-center">
-          <div className="text-2xl font-bold text-gray-900">{calculateAverageMood()}</div>
-          <div className="text-sm text-gray-600">Humor Médio</div>
+          <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">{calculateAverageMood()}</div>
+          <div className="text-sm text-gray-600 dark:text-gray-400">Humor Médio</div>
         </div>
         <div className="text-center">
-          <div className="text-2xl font-bold text-gray-900">
-            {chartData.filter(entry => entry.mood >= 4).length}
-          </div>
-          <div className="text-sm text-gray-600">Dias Positivos</div>
+          <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">{chartData.filter(entry => entry.mood >= 4).length}</div>
+          <div className="text-sm text-gray-600 dark:text-gray-400">Dias Positivos</div>
         </div>
       </div>
-
       {/* Recent Entries */}
-      <div className="mt-6 pt-6 border-t border-gray-100">
-        <h4 className="text-sm font-semibold text-gray-900 mb-3">Entradas Recentes</h4>
+      <div className="mt-6 pt-6 border-t border-gray-100 dark:border-gray-800">
+        <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-3">Entradas Recentes</h4>
         <div className="space-y-2">
           {chartData.slice(-3).reverse().map((entry, index) => (
-            <div key={index} className="flex items-center space-x-3 p-2 bg-gray-50 rounded-lg">
+            <div key={index} className="flex items-center space-x-3 p-2 bg-gray-50 dark:bg-gray-800 rounded-lg">
               <div className={`w-8 h-8 ${getMoodColor(entry.mood)} rounded-full flex items-center justify-center text-white`}>
                 {getMoodEmoji(entry.mood)}
               </div>
               <div className="flex-1">
-                <div className="text-sm font-medium text-gray-900">
-                  {new Date(entry.date).toLocaleDateString('pt-BR', { 
-                    weekday: 'long', 
-                    day: 'numeric', 
-                    month: 'short' 
-                  })}
+                <div className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                  {new Date(entry.date).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'short' })}
                 </div>
                 {entry.note && (
-                  <div className="text-xs text-gray-600">{entry.note}</div>
+                  <div className="text-xs text-gray-600 dark:text-gray-400">{entry.note}</div>
                 )}
               </div>
-              <div className="text-xs text-gray-500">
-                {getMoodLabel(entry.mood)}
-              </div>
+              <div className="text-xs text-gray-500 dark:text-gray-400">{getMoodLabel(entry.mood)}</div>
             </div>
           ))}
         </div>

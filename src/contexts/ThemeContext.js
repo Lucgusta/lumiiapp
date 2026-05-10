@@ -1,248 +1,389 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import storageService from '../services/storageService';
 
 const ThemeContext = createContext();
 
 export const useTheme = () => {
   const context = useContext(ThemeContext);
   if (!context) {
-    throw new Error('useTheme must be used within a ThemeProvider');
+    throw new Error('useTheme deve ser usado dentro de um ThemeProvider');
   }
   return context;
 };
 
 export const ThemeProvider = ({ children }) => {
-  const [currentTheme, setCurrentTheme] = useState('default');
+  const [currentTheme, setCurrentTheme] = useState('light');
   const [fontSize, setFontSize] = useState('medium');
   const [animationSpeed, setAnimationSpeed] = useState('normal');
+  const [customColors, setCustomColors] = useState({});
+  const [isLoading, setIsLoading] = useState(true);
 
-  // Temas com classes Tailwind
+  // Temas disponíveis
   const themes = {
-    default: {
-      name: 'Padrão',
-      description: 'Tema clássico e limpo',
-      classes: {
-        background: 'bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50',
-        surface: 'bg-white',
-        card: 'bg-white border border-gray-100 shadow-sm',
-        text: 'text-gray-900',
-        textSecondary: 'text-gray-600',
-        textMuted: 'text-gray-500',
-        primary: 'bg-blue-500 hover:bg-blue-600 text-white',
-        secondary: 'bg-purple-500 hover:bg-purple-600 text-white',
-        accent: 'bg-green-500 hover:bg-green-600 text-white',
-        border: 'border-gray-200',
-        divider: 'border-gray-100',
-        input: 'bg-white border-gray-300 text-gray-900 focus:border-blue-500 focus:ring-blue-500',
-        button: 'bg-gray-100 hover:bg-gray-200 text-gray-700 border-gray-300',
-        success: 'bg-green-100 text-green-800 border-green-200',
-        warning: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-        error: 'bg-red-100 text-red-800 border-red-200',
-        info: 'bg-blue-100 text-blue-800 border-blue-200'
+    light: {
+      name: 'Claro',
+      colors: {
+        primary: '#3b82f6',
+        secondary: '#8b5cf6',
+        success: '#10b981',
+        warning: '#f59e0b',
+        danger: '#ef4444',
+        info: '#06b6d4',
+        background: '#ffffff',
+        surface: '#f8fafc',
+        text: '#1f2937',
+        textSecondary: '#6b7280',
+        border: '#e5e7eb',
+        shadow: 'rgba(0, 0, 0, 0.1)',
+        overlay: 'rgba(0, 0, 0, 0.5)',
+        card: '#ffffff',
+        cardHover: '#f1f5f9',
+        input: '#ffffff',
+        inputBorder: '#d1d5db',
+        inputFocus: '#3b82f6',
+        button: '#3b82f6',
+        buttonHover: '#2563eb',
+        buttonText: '#ffffff',
+        link: '#3b82f6',
+        linkHover: '#1d4ed8',
+        successLight: '#d1fae5',
+        warningLight: '#fef3c7',
+        dangerLight: '#fee2e2',
+        infoLight: '#cffafe',
       },
-      icon: '🎨'
+      shadows: {
+        sm: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
+        md: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+        lg: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
+        xl: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+      },
     },
     dark: {
       name: 'Escuro',
-      description: 'Tema escuro para uso noturno',
-      classes: {
-        background: 'bg-gradient-to-br from-gray-900 via-gray-800 to-black',
-        surface: 'bg-gray-800',
-        card: 'bg-gray-800 border border-gray-700 shadow-sm',
-        text: 'text-gray-100',
-        textSecondary: 'text-gray-300',
-        textMuted: 'text-gray-400',
-        primary: 'bg-blue-600 hover:bg-blue-700 text-white',
-        secondary: 'bg-purple-600 hover:bg-purple-700 text-white',
-        accent: 'bg-green-600 hover:bg-green-700 text-white',
-        border: 'border-gray-600',
-        divider: 'border-gray-700',
-        input: 'bg-gray-700 border-gray-600 text-gray-100 focus:border-blue-500 focus:ring-blue-500',
-        button: 'bg-gray-700 hover:bg-gray-600 text-gray-200 border-gray-600',
-        success: 'bg-green-900 text-green-200 border-green-700',
-        warning: 'bg-yellow-900 text-yellow-200 border-yellow-700',
-        error: 'bg-red-900 text-red-200 border-red-700',
-        info: 'bg-blue-900 text-blue-200 border-blue-700'
+      colors: {
+        primary: '#60a5fa',
+        secondary: '#a78bfa',
+        success: '#34d399',
+        warning: '#fbbf24',
+        danger: '#f87171',
+        info: '#22d3ee',
+        background: '#0f172a',
+        surface: '#1e293b',
+        text: '#f1f5f9',
+        textSecondary: '#94a3b8',
+        border: '#334155',
+        shadow: 'rgba(0, 0, 0, 0.3)',
+        overlay: 'rgba(0, 0, 0, 0.7)',
+        card: '#1e293b',
+        cardHover: '#334155',
+        input: '#1e293b',
+        inputBorder: '#475569',
+        inputFocus: '#60a5fa',
+        button: '#60a5fa',
+        buttonHover: '#3b82f6',
+        buttonText: '#0f172a',
+        link: '#60a5fa',
+        linkHover: '#3b82f6',
+        successLight: '#064e3b',
+        warningLight: '#451a03',
+        dangerLight: '#450a0a',
+        infoLight: '#164e63',
       },
-      icon: '🌙'
+      shadows: {
+        sm: '0 1px 2px 0 rgba(0, 0, 0, 0.3)',
+        md: '0 4px 6px -1px rgba(0, 0, 0, 0.4), 0 2px 4px -1px rgba(0, 0, 0, 0.3)',
+        lg: '0 10px 15px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -2px rgba(0, 0, 0, 0.3)',
+        xl: '0 20px 25px -5px rgba(0, 0, 0, 0.4), 0 10px 10px -5px rgba(0, 0, 0, 0.3)',
+      },
     },
     nature: {
       name: 'Natureza',
-      description: 'Inspirado na natureza e tranquilidade',
-      classes: {
-        background: 'bg-gradient-to-br from-green-50 via-emerald-50 to-teal-50',
-        surface: 'bg-white',
-        card: 'bg-white border border-green-100 shadow-sm',
-        text: 'text-green-900',
-        textSecondary: 'text-green-700',
-        textMuted: 'text-green-600',
-        primary: 'bg-green-600 hover:bg-green-700 text-white',
-        secondary: 'bg-emerald-600 hover:bg-emerald-700 text-white',
-        accent: 'bg-teal-600 hover:bg-teal-700 text-white',
-        border: 'border-green-200',
-        divider: 'border-green-100',
-        input: 'bg-white border-green-300 text-green-900 focus:border-green-500 focus:ring-green-500',
-        button: 'bg-green-100 hover:bg-green-200 text-green-700 border-green-300',
-        success: 'bg-green-100 text-green-800 border-green-200',
-        warning: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-        error: 'bg-red-100 text-red-800 border-red-200',
-        info: 'bg-emerald-100 text-emerald-800 border-emerald-200'
+      colors: {
+        primary: '#059669',
+        secondary: '#7c3aed',
+        success: '#10b981',
+        warning: '#f59e0b',
+        danger: '#ef4444',
+        info: '#06b6d4',
+        background: '#f0fdf4',
+        surface: '#ecfdf5',
+        text: '#064e3b',
+        textSecondary: '#047857',
+        border: '#bbf7d0',
+        shadow: 'rgba(5, 150, 105, 0.1)',
+        overlay: 'rgba(5, 150, 105, 0.3)',
+        card: '#ffffff',
+        cardHover: '#f0fdf4',
+        input: '#ffffff',
+        inputBorder: '#bbf7d0',
+        inputFocus: '#059669',
+        button: '#059669',
+        buttonHover: '#047857',
+        buttonText: '#ffffff',
+        link: '#059669',
+        linkHover: '#047857',
+        successLight: '#d1fae5',
+        warningLight: '#fef3c7',
+        dangerLight: '#fee2e2',
+        infoLight: '#cffafe',
       },
-      icon: '🌿'
-    },
-    sunset: {
-      name: 'Pôr do Sol',
-      description: 'Cores quentes e acolhedoras',
-      classes: {
-        background: 'bg-gradient-to-br from-orange-50 via-red-50 to-pink-50',
-        surface: 'bg-white',
-        card: 'bg-white border border-orange-100 shadow-sm',
-        text: 'text-orange-900',
-        textSecondary: 'text-orange-700',
-        textMuted: 'text-orange-600',
-        primary: 'bg-orange-500 hover:bg-orange-600 text-white',
-        secondary: 'bg-red-500 hover:bg-red-600 text-white',
-        accent: 'bg-pink-500 hover:bg-pink-600 text-white',
-        border: 'border-orange-200',
-        divider: 'border-orange-100',
-        input: 'bg-white border-orange-300 text-orange-900 focus:border-orange-500 focus:ring-orange-500',
-        button: 'bg-orange-100 hover:bg-orange-200 text-orange-700 border-orange-300',
-        success: 'bg-green-100 text-green-800 border-green-200',
-        warning: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-        error: 'bg-red-100 text-red-800 border-red-200',
-        info: 'bg-orange-100 text-orange-800 border-orange-200'
+      shadows: {
+        sm: '0 1px 2px 0 rgba(5, 150, 105, 0.1)',
+        md: '0 4px 6px -1px rgba(5, 150, 105, 0.15), 0 2px 4px -1px rgba(5, 150, 105, 0.1)',
+        lg: '0 10px 15px -3px rgba(5, 150, 105, 0.15), 0 4px 6px -2px rgba(5, 150, 105, 0.1)',
+        xl: '0 20px 25px -5px rgba(5, 150, 105, 0.15), 0 10px 10px -5px rgba(5, 150, 105, 0.1)',
       },
-      icon: '🌅'
     },
     ocean: {
       name: 'Oceano',
-      description: 'Tranquilidade das águas profundas',
-      classes: {
-        background: 'bg-gradient-to-br from-blue-50 via-cyan-50 to-teal-50',
-        surface: 'bg-white',
-        card: 'bg-white border border-blue-100 shadow-sm',
-        text: 'text-blue-900',
-        textSecondary: 'text-blue-700',
-        textMuted: 'text-blue-600',
-        primary: 'bg-blue-600 hover:bg-blue-700 text-white',
-        secondary: 'bg-cyan-600 hover:bg-cyan-700 text-white',
-        accent: 'bg-teal-600 hover:bg-teal-700 text-white',
-        border: 'border-blue-200',
-        divider: 'border-blue-100',
-        input: 'bg-white border-blue-300 text-blue-900 focus:border-blue-500 focus:ring-blue-500',
-        button: 'bg-blue-100 hover:bg-blue-200 text-blue-700 border-blue-300',
-        success: 'bg-green-100 text-green-800 border-green-200',
-        warning: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-        error: 'bg-red-100 text-red-800 border-red-200',
-        info: 'bg-cyan-100 text-cyan-800 border-cyan-200'
+      colors: {
+        primary: '#0891b2',
+        secondary: '#7c3aed',
+        success: '#10b981',
+        warning: '#f59e0b',
+        danger: '#ef4444',
+        info: '#06b6d4',
+        background: '#f0f9ff',
+        surface: '#e0f2fe',
+        text: '#0c4a6e',
+        textSecondary: '#0369a1',
+        border: '#bae6fd',
+        shadow: 'rgba(8, 145, 178, 0.1)',
+        overlay: 'rgba(8, 145, 178, 0.3)',
+        card: '#ffffff',
+        cardHover: '#f0f9ff',
+        input: '#ffffff',
+        inputBorder: '#bae6fd',
+        inputFocus: '#0891b2',
+        button: '#0891b2',
+        buttonHover: '#0e7490',
+        buttonText: '#ffffff',
+        link: '#0891b2',
+        linkHover: '#0e7490',
+        successLight: '#d1fae5',
+        warningLight: '#fef3c7',
+        dangerLight: '#fee2e2',
+        infoLight: '#cffafe',
       },
-      icon: '🌊'
+      shadows: {
+        sm: '0 1px 2px 0 rgba(8, 145, 178, 0.1)',
+        md: '0 4px 6px -1px rgba(8, 145, 178, 0.15), 0 2px 4px -1px rgba(8, 145, 178, 0.1)',
+        lg: '0 10px 15px -3px rgba(8, 145, 178, 0.15), 0 4px 6px -2px rgba(8, 145, 178, 0.1)',
+        xl: '0 20px 25px -5px rgba(8, 145, 178, 0.15), 0 10px 10px -5px rgba(8, 145, 178, 0.1)',
+      },
     },
-    minimal: {
-      name: 'Minimalista',
-      description: 'Design limpo e simples',
-      classes: {
-        background: 'bg-white',
-        surface: 'bg-gray-50',
-        card: 'bg-gray-50 border border-gray-200 shadow-sm',
-        text: 'text-gray-900',
-        textSecondary: 'text-gray-700',
-        textMuted: 'text-gray-500',
-        primary: 'bg-gray-800 hover:bg-gray-900 text-white',
-        secondary: 'bg-gray-600 hover:bg-gray-700 text-white',
-        accent: 'bg-gray-700 hover:bg-gray-800 text-white',
-        border: 'border-gray-300',
-        divider: 'border-gray-200',
-        input: 'bg-white border-gray-300 text-gray-900 focus:border-gray-500 focus:ring-gray-500',
-        button: 'bg-gray-100 hover:bg-gray-200 text-gray-700 border-gray-300',
-        success: 'bg-gray-100 text-gray-800 border-gray-200',
-        warning: 'bg-gray-100 text-gray-800 border-gray-200',
-        error: 'bg-gray-100 text-gray-800 border-gray-200',
-        info: 'bg-gray-100 text-gray-800 border-gray-200'
-      },
-      icon: '⚪'
-    }
   };
 
-  useEffect(() => {
-    // Carregar configurações salvas
-    const savedTheme = localStorage.getItem('lumii_theme');
-    const savedFontSize = localStorage.getItem('lumii_font_size');
-    const savedAnimationSpeed = localStorage.getItem('lumii_animation_speed');
+  // Tamanhos de fonte disponíveis
+  const fontSizes = {
+    small: {
+      name: 'Pequeno',
+      scale: 0.875,
+      base: 14,
+    },
+    medium: {
+      name: 'Médio',
+      scale: 1,
+      base: 16,
+    },
+    large: {
+      name: 'Grande',
+      scale: 1.125,
+      base: 18,
+    },
+    xlarge: {
+      name: 'Extra Grande',
+      scale: 1.25,
+      base: 20,
+    },
+  };
 
-    if (savedTheme && themes[savedTheme]) {
-      setCurrentTheme(savedTheme);
-    }
-    if (savedFontSize) setFontSize(savedFontSize);
-    if (savedAnimationSpeed) setAnimationSpeed(savedAnimationSpeed);
+  // Velocidades de animação disponíveis
+  const animationSpeeds = {
+    slow: {
+      name: 'Lenta',
+      duration: 800,
+      easing: 'ease-in-out',
+    },
+    normal: {
+      name: 'Normal',
+      duration: 400,
+      easing: 'ease-out',
+    },
+    fast: {
+      name: 'Rápida',
+      duration: 200,
+      easing: 'ease-out',
+    },
+    instant: {
+      name: 'Instantânea',
+      duration: 0,
+      easing: 'linear',
+    },
+  };
+
+  // Carregar configurações salvas
+  useEffect(() => {
+    const loadSavedSettings = async () => {
+      try {
+        const savedTheme = await storageService.getItem('lumii_theme', 'light');
+        const savedFontSize = await storageService.getItem('lumii_font_size', 'medium');
+        const savedAnimationSpeed = await storageService.getItem('lumii_animation_speed', 'normal');
+        
+        setCurrentTheme(savedTheme);
+        setFontSize(savedFontSize);
+        setAnimationSpeed(savedAnimationSpeed);
+      } catch (error) {
+        console.error('Erro ao carregar configurações de tema:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadSavedSettings();
   }, []);
 
-  const changeTheme = (themeName) => {
+  // Função para mudar tema
+  const changeTheme = async (themeName) => {
     if (themes[themeName]) {
       setCurrentTheme(themeName);
-      localStorage.setItem('lumii_theme', themeName);
+      await storageService.setItem('lumii_theme', themeName);
     }
   };
 
-  const changeFontSize = (size) => {
-    setFontSize(size);
-    localStorage.setItem('lumii_font_size', size);
+  // Função para mudar tamanho da fonte
+  const changeFontSize = async (size) => {
+    if (fontSizes[size]) {
+      setFontSize(size);
+      await storageService.setItem('lumii_font_size', size);
+    }
   };
 
-  const changeAnimationSpeed = (speed) => {
-    setAnimationSpeed(speed);
-    localStorage.setItem('lumii_animation_speed', speed);
+  // Função para mudar velocidade da animação
+  const changeAnimationSpeed = async (speed) => {
+    if (animationSpeeds[speed]) {
+      setAnimationSpeed(speed);
+      await storageService.setItem('lumii_animation_speed', speed);
+    }
   };
 
+  // Função para obter classes CSS baseadas no tema
   const getThemeClasses = () => {
-    return themes[currentTheme]?.classes || themes.default.classes;
-  };
+    const theme = themes[currentTheme];
+    const fontSizeConfig = fontSizes[fontSize];
+    const animationConfig = animationSpeeds[animationSpeed];
 
-  const getAllThemes = () => {
-    return themes;
-  };
-
-  const getCurrentTheme = () => {
-    return themes[currentTheme] || themes.default;
-  };
-
-  // Aplicar classes de fonte e animação ao documento
-  useEffect(() => {
-    const root = document.documentElement;
-    
-    // Aplicar tamanho da fonte
-    const fontSizes = {
-      small: '14px',
-      medium: '16px',
-      large: '18px'
+    return {
+      colors: theme.colors,
+      shadows: theme.shadows,
+      fontSize: fontSizeConfig,
+      animation: animationConfig,
+      themeName: currentTheme,
+      isDark: currentTheme === 'dark',
     };
-    root.style.setProperty('--font-size-base', fontSizes[fontSize]);
-    
-    // Aplicar velocidade de animação
-    const animationSpeeds = {
-      slow: '0.5s',
-      normal: '0.3s',
-      fast: '0.1s'
+  };
+
+  // Função para obter cor específica
+  const getColor = (colorName) => {
+    const theme = themes[currentTheme];
+    return theme.colors[colorName] || theme.colors.primary;
+  };
+
+  // Função para obter sombra específica
+  const getShadow = (shadowName) => {
+    const theme = themes[currentTheme];
+    return theme.shadows[shadowName] || theme.shadows.md;
+  };
+
+  // Função para obter tamanho de fonte específico
+  const getFontSize = (sizeName) => {
+    const fontSizeConfig = fontSizes[fontSize];
+    const sizes = {
+      xs: fontSizeConfig.base * 0.75,
+      sm: fontSizeConfig.base * 0.875,
+      base: fontSizeConfig.base,
+      lg: fontSizeConfig.base * 1.125,
+      xl: fontSizeConfig.base * 1.25,
+      '2xl': fontSizeConfig.base * 1.5,
+      '3xl': fontSizeConfig.base * 1.875,
+      '4xl': fontSizeConfig.base * 2.25,
+      '5xl': fontSizeConfig.base * 3,
+      '6xl': fontSizeConfig.base * 3.75,
+      '7xl': fontSizeConfig.base * 4.5,
+      '8xl': fontSizeConfig.base * 6,
+      '9xl': fontSizeConfig.base * 8,
     };
-    root.style.setProperty('--animation-duration', animationSpeeds[animationSpeed]);
-  }, [fontSize, animationSpeed]);
+    return sizes[sizeName] || fontSizeConfig.base;
+  };
+
+  // Função para obter duração da animação
+  const getAnimationDuration = () => {
+    const animationConfig = animationSpeeds[animationSpeed];
+    return animationConfig.duration;
+  };
+
+  // Função para obter easing da animação
+  const getAnimationEasing = () => {
+    const animationConfig = animationSpeeds[animationSpeed];
+    return animationConfig.easing;
+  };
+
+  // Função para obter estilos de animação
+  const getAnimationStyles = () => {
+    const duration = getAnimationDuration();
+    const easing = getAnimationEasing();
+    
+    return {
+      transition: `all ${duration}ms ${easing}`,
+      transitionDuration: `${duration}ms`,
+      transitionTimingFunction: easing,
+    };
+  };
+
+  // Função para alternar entre tema claro e escuro
+  const toggleTheme = async () => {
+    const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+    await changeTheme(newTheme);
+  };
+
+  // Função para resetar configurações
+  const resetSettings = async () => {
+    try {
+      await storageService.removeItem('lumii_theme');
+      await storageService.removeItem('lumii_font_size');
+      await storageService.removeItem('lumii_animation_speed');
+      
+      setCurrentTheme('light');
+      setFontSize('medium');
+      setAnimationSpeed('normal');
+    } catch (error) {
+      console.error('Erro ao resetar configurações:', error);
+    }
+  };
 
   const value = {
     currentTheme,
-    fontSize,
-    animationSpeed,
+    themes,
+    fontSizes,
+    animationSpeeds,
+    isLoading,
     changeTheme,
     changeFontSize,
     changeAnimationSpeed,
     getThemeClasses,
-    getAllThemes,
-    getCurrentTheme
+    getColor,
+    getShadow,
+    getFontSize,
+    getAnimationDuration,
+    getAnimationEasing,
+    getAnimationStyles,
+    toggleTheme,
+    resetSettings,
   };
 
   return (
     <ThemeContext.Provider value={value}>
-      <div className={getThemeClasses().background}>
-        {children}
-      </div>
+      {children}
     </ThemeContext.Provider>
   );
 };

@@ -1,6 +1,18 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  SafeAreaView,
+  ScrollView,
+  Alert,
+  ActivityIndicator,
+} from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../contexts/AuthContext';
+import { LinearGradient } from 'expo-linear-gradient';
 
 const Login = () => {
   const [email, setEmail] = useState('');
@@ -12,10 +24,9 @@ const Login = () => {
   const [name, setName] = useState('');
 
   const { login, register } = useAuth();
-  const navigate = useNavigate();
+  const navigation = useNavigation();
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async () => {
     setError('');
     setIsLoading(true);
 
@@ -29,9 +40,10 @@ const Login = () => {
         await login(email, password);
       }
       
-      navigate('/');
+      navigation.navigate('Main');
     } catch (error) {
       setError(error.message);
+      Alert.alert('Erro', error.message);
     } finally {
       setIsLoading(false);
     }
@@ -45,174 +57,365 @@ const Login = () => {
 
     try {
       await login(testEmail, testPassword);
-      navigate('/');
+      navigation.navigate('Main');
     } catch (error) {
       setError(error.message);
+      Alert.alert('Erro', error.message);
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 flex items-center justify-center p-4">
-      <div className="max-w-md w-full space-y-8">
-        {/* Header */}
-        <div className="text-center">
-          <div className="mx-auto h-16 w-16 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full flex items-center justify-center mb-4">
-            <span className="text-2xl text-white font-bold">L</span>
-          </div>
-          <h2 className="text-3xl font-bold text-gray-900 mb-2">
-            {isRegistering ? 'Criar Conta' : 'Bem-vindo de volta'}
-          </h2>
-          <p className="text-gray-600">
-            {isRegistering 
-              ? 'Comece sua jornada de bem-estar mental' 
-              : 'Entre na sua conta para continuar'
-            }
-          </p>
-        </div>
+    <SafeAreaView style={styles.container}>
+      <LinearGradient
+        colors={['#eff6ff', '#e0e7ff', '#f3e8ff']}
+        style={styles.gradient}
+      >
+        <ScrollView contentContainerStyle={styles.scrollContent}>
+          <View style={styles.content}>
+            {/* Header */}
+            <View style={styles.header}>
+              <View style={styles.logo}>
+                <Text style={styles.logoText}>L</Text>
+              </View>
+              <Text style={styles.title}>
+                {isRegistering ? 'Criar Conta' : 'Bem-vindo de volta'}
+              </Text>
+              <Text style={styles.subtitle}>
+                {isRegistering 
+                  ? 'Comece sua jornada de bem-estar mental' 
+                  : 'Entre na sua conta para continuar'
+                }
+              </Text>
+            </View>
 
-        {/* Quick Login Buttons */}
-        {!isRegistering && (
-          <div className="space-y-2">
-            <p className="text-sm text-gray-500 text-center">Teste rápido:</p>
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                onClick={() => handleQuickLogin('admin@lumii.com', 'admin123')}
-                disabled={isLoading}
-                className="px-3 py-2 text-xs bg-red-100 text-red-700 rounded-lg hover:bg-red-200 disabled:opacity-50"
-              >
-                Admin
-              </button>
-              <button
-                onClick={() => handleQuickLogin('mod@lumii.com', 'mod123')}
-                disabled={isLoading}
-                className="px-3 py-2 text-xs bg-yellow-100 text-yellow-700 rounded-lg hover:bg-yellow-200 disabled:opacity-50"
-              >
-                Mod
-              </button>
-              <button
-                onClick={() => handleQuickLogin('user@lumii.com', 'user123')}
-                disabled={isLoading}
-                className="px-3 py-2 text-xs bg-green-100 text-green-700 rounded-lg hover:bg-green-200 disabled:opacity-50"
-              >
-                User
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="mt-8 space-y-6">
-          <div className="space-y-4">
-            {isRegistering && (
-              <div>
-                <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
-                  Nome completo
-                </label>
-                <input
-                  id="name"
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
-                  placeholder="Digite seu nome completo"
-                  required
-                />
-              </div>
+            {/* Quick Login Buttons */}
+            {!isRegistering && (
+              <View style={styles.quickLoginContainer}>
+                <Text style={styles.quickLoginText}>Teste rápido:</Text>
+                <View style={styles.quickLoginButtons}>
+                  <TouchableOpacity
+                    onPress={() => handleQuickLogin('admin@lumii.com', 'admin123')}
+                    disabled={isLoading}
+                    style={[styles.quickButton, styles.adminButton]}
+                  >
+                    <Text style={styles.quickButtonText}>Admin</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={() => handleQuickLogin('mod@lumii.com', 'mod123')}
+                    disabled={isLoading}
+                    style={[styles.quickButton, styles.modButton]}
+                  >
+                    <Text style={styles.quickButtonText}>Mod</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={() => handleQuickLogin('user@lumii.com', 'user123')}
+                    disabled={isLoading}
+                    style={[styles.quickButton, styles.userButton]}
+                  >
+                    <Text style={styles.quickButtonText}>User</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
             )}
 
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
-                Email
-              </label>
-              <input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
-                placeholder="Digite seu email"
-                required
-              />
-            </div>
+            {/* Form */}
+            <View style={styles.form}>
+              {isRegistering && (
+                <View style={styles.inputContainer}>
+                  <Text style={styles.label}>Nome completo</Text>
+                  <TextInput
+                    style={styles.input}
+                    value={name}
+                    onChangeText={setName}
+                    placeholder="Digite seu nome completo"
+                    placeholderTextColor="#9ca3af"
+                  />
+                </View>
+              )}
 
-            <div>
-              <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
-                Senha
-              </label>
-              <div className="relative">
-                <input
-                  id="password"
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full px-4 py-3 pr-12 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
-                  placeholder="Digite sua senha"
-                  required
+              <View style={styles.inputContainer}>
+                <Text style={styles.label}>Email</Text>
+                <TextInput
+                  style={styles.input}
+                  value={email}
+                  onChangeText={setEmail}
+                  placeholder="Digite seu email"
+                  placeholderTextColor="#9ca3af"
+                  keyboardType="email-address"
+                  autoCapitalize="none"
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+              </View>
+
+              <View style={styles.inputContainer}>
+                <Text style={styles.label}>Senha</Text>
+                <View style={styles.passwordContainer}>
+                  <TextInput
+                    style={styles.passwordInput}
+                    value={password}
+                    onChangeText={setPassword}
+                    placeholder="Digite sua senha"
+                    placeholderTextColor="#9ca3af"
+                    secureTextEntry={!showPassword}
+                  />
+                  <TouchableOpacity
+                    onPress={() => setShowPassword(!showPassword)}
+                    style={styles.eyeButton}
+                  >
+                    <Text style={styles.eyeIcon}>
+                      {showPassword ? '🙈' : '👁️'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              {/* Error Message */}
+              {error ? (
+                <View style={styles.errorContainer}>
+                  <Text style={styles.errorText}>{error}</Text>
+                </View>
+              ) : null}
+
+              {/* Submit Button */}
+              <TouchableOpacity
+                onPress={handleSubmit}
+                disabled={isLoading}
+                style={styles.submitButton}
+              >
+                <LinearGradient
+                  colors={['#3b82f6', '#8b5cf6']}
+                  style={styles.gradientButton}
                 >
-                  {showPassword ? '🙈' : '👁️'}
-                </button>
-              </div>
-            </div>
-          </div>
+                  {isLoading ? (
+                    <View style={styles.loadingContainer}>
+                      <ActivityIndicator color="#ffffff" size="small" />
+                      <Text style={styles.loadingText}>
+                        {isRegistering ? 'Criando conta...' : 'Entrando...'}
+                      </Text>
+                    </View>
+                  ) : (
+                    <Text style={styles.submitButtonText}>
+                      {isRegistering ? 'Criar Conta' : 'Entrar'}
+                    </Text>
+                  )}
+                </LinearGradient>
+              </TouchableOpacity>
 
-          {/* Error Message */}
-          {error && (
-            <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
-              {error}
-            </div>
-          )}
+              {/* Toggle Register/Login */}
+              <TouchableOpacity
+                onPress={() => {
+                  setIsRegistering(!isRegistering);
+                  setError('');
+                  setEmail('');
+                  setPassword('');
+                  setName('');
+                }}
+                style={styles.toggleButton}
+              >
+                <Text style={styles.toggleText}>
+                  {isRegistering 
+                    ? 'Já tem uma conta? Entre aqui' 
+                    : 'Não tem uma conta? Registre-se'
+                  }
+                </Text>
+              </TouchableOpacity>
+            </View>
 
-          {/* Submit Button */}
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="w-full bg-gradient-to-r from-blue-500 to-purple-600 text-white py-3 px-4 rounded-lg font-medium hover:from-blue-600 hover:to-purple-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-          >
-            {isLoading ? (
-              <div className="flex items-center justify-center">
-                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
-                {isRegistering ? 'Criando conta...' : 'Entrando...'}
-              </div>
-            ) : (
-              isRegistering ? 'Criar Conta' : 'Entrar'
-            )}
-          </button>
-
-          {/* Toggle Register/Login */}
-          <div className="text-center">
-            <button
-              type="button"
-              onClick={() => {
-                setIsRegistering(!isRegistering);
-                setError('');
-                setEmail('');
-                setPassword('');
-                setName('');
-              }}
-              className="text-blue-600 hover:text-blue-700 font-medium"
-            >
-              {isRegistering 
-                ? 'Já tem uma conta? Entre aqui' 
-                : 'Não tem uma conta? Registre-se'
-              }
-            </button>
-          </div>
-        </form>
-
-        {/* Footer */}
-        <div className="text-center text-sm text-gray-500">
-          <p>© 2024 Lumii App. Todos os direitos reservados.</p>
-        </div>
-      </div>
-    </div>
+            {/* Footer */}
+            <View style={styles.footer}>
+              <Text style={styles.footerText}>
+                © 2024 Lumii App. Todos os direitos reservados.
+              </Text>
+            </View>
+          </View>
+        </ScrollView>
+      </LinearGradient>
+    </SafeAreaView>
   );
 };
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  gradient: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    padding: 20,
+  },
+  content: {
+    maxWidth: 400,
+    alignSelf: 'center',
+    width: '100%',
+  },
+  header: {
+    alignItems: 'center',
+    marginBottom: 32,
+  },
+  logo: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: '#3b82f6',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  logoText: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#ffffff',
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    color: '#1f2937',
+    marginBottom: 8,
+    textAlign: 'center',
+  },
+  subtitle: {
+    fontSize: 16,
+    color: '#6b7280',
+    textAlign: 'center',
+  },
+  quickLoginContainer: {
+    marginBottom: 24,
+  },
+  quickLoginText: {
+    fontSize: 14,
+    color: '#6b7280',
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  quickLoginButtons: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  quickButton: {
+    flex: 1,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+  },
+  adminButton: {
+    backgroundColor: '#fef2f2',
+  },
+  modButton: {
+    backgroundColor: '#fffbeb',
+  },
+  userButton: {
+    backgroundColor: '#f0fdf4',
+  },
+  quickButtonText: {
+    fontSize: 12,
+    textAlign: 'center',
+    fontWeight: '500',
+  },
+  form: {
+    marginBottom: 24,
+  },
+  inputContainer: {
+    marginBottom: 16,
+  },
+  label: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#374151',
+    marginBottom: 8,
+  },
+  input: {
+    width: '100%',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderWidth: 1,
+    borderColor: '#d1d5db',
+    borderRadius: 8,
+    fontSize: 16,
+    color: '#1f2937',
+    backgroundColor: '#ffffff',
+  },
+  passwordContainer: {
+    position: 'relative',
+  },
+  passwordInput: {
+    width: '100%',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    paddingRight: 48,
+    borderWidth: 1,
+    borderColor: '#d1d5db',
+    borderRadius: 8,
+    fontSize: 16,
+    color: '#1f2937',
+    backgroundColor: '#ffffff',
+  },
+  eyeButton: {
+    position: 'absolute',
+    right: 12,
+    top: '50%',
+    transform: [{ translateY: -12 }],
+  },
+  eyeIcon: {
+    fontSize: 20,
+    color: '#9ca3af',
+  },
+  errorContainer: {
+    backgroundColor: '#fef2f2',
+    borderWidth: 1,
+    borderColor: '#fecaca',
+    borderRadius: 8,
+    padding: 12,
+    marginBottom: 16,
+  },
+  errorText: {
+    color: '#dc2626',
+    fontSize: 14,
+  },
+  submitButton: {
+    marginBottom: 16,
+    borderRadius: 8,
+    overflow: 'hidden',
+  },
+  gradientButton: {
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    alignItems: 'center',
+  },
+  submitButtonText: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '500',
+  },
+  loadingContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  loadingText: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '500',
+    marginLeft: 8,
+  },
+  toggleButton: {
+    alignItems: 'center',
+  },
+  toggleText: {
+    color: '#3b82f6',
+    fontSize: 16,
+    fontWeight: '500',
+  },
+  footer: {
+    alignItems: 'center',
+  },
+  footerText: {
+    fontSize: 14,
+    color: '#6b7280',
+  },
+});
 
 export default Login;

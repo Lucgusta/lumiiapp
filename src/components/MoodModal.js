@@ -1,7 +1,17 @@
 import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  TextInput,
+  ScrollView,
+  ActivityIndicator,
+  StyleSheet,
+  Modal,
+} from 'react-native';
 import { useAuth } from '../contexts/AuthContext';
 
-const MoodModal = ({ isOpen, onClose, onMoodSubmit }) => {
+const MoodModal = ({ isVisible, onClose, onMoodSubmit }) => {
   const { user, updateUser } = useAuth();
   const [selectedMood, setSelectedMood] = useState(null);
   const [note, setNote] = useState('');
@@ -9,11 +19,11 @@ const MoodModal = ({ isOpen, onClose, onMoodSubmit }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const moods = [
-    { value: 1, emoji: '😢', label: 'Muito Triste', color: 'bg-red-500' },
-    { value: 2, emoji: '😔', label: 'Triste', color: 'bg-orange-500' },
-    { value: 3, emoji: '😐', label: 'Neutro', color: 'bg-yellow-500' },
-    { value: 4, emoji: '🙂', label: 'Feliz', color: 'bg-blue-500' },
-    { value: 5, emoji: '😄', label: 'Muito Feliz', color: 'bg-green-500' }
+    { value: 1, emoji: '😢', label: 'Muito Triste', color: '#EF4444' },
+    { value: 2, emoji: '😔', label: 'Triste', color: '#F97316' },
+    { value: 3, emoji: '😐', label: 'Neutro', color: '#F59E0B' },
+    { value: 4, emoji: '🙂', label: 'Feliz', color: '#3B82F6' },
+    { value: 5, emoji: '😄', label: 'Muito Feliz', color: '#10B981' }
   ];
 
   const activityOptions = [
@@ -90,119 +100,315 @@ const MoodModal = ({ isOpen, onClose, onMoodSubmit }) => {
     return currentStreak + 1;
   };
 
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto">
-        {/* Header */}
-        <div className="p-6 border-b border-gray-100">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-bold text-gray-900">
+    <Modal
+      visible={isVisible}
+      transparent={true}
+      animationType="slide"
+      onRequestClose={onClose}
+    >
+      <View style={styles.overlay}>
+        <View style={styles.modalContainer}>
+          {/* Header */}
+          <View style={styles.header}>
+            <Text style={styles.headerTitle}>
               Como você está se sentindo?
-            </h2>
-            <button
-              onClick={onClose}
-              className="text-gray-400 hover:text-gray-600 transition-colors"
+            </Text>
+            <TouchableOpacity
+              onPress={onClose}
+              style={styles.closeButton}
             >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          </div>
-        </div>
+              <Text style={styles.closeButtonText}>✕</Text>
+            </TouchableOpacity>
+          </View>
 
-        {/* Content */}
-        <div className="p-6 space-y-6">
-          {/* Mood Selection */}
-          <div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">
-              Selecione seu humor:
-            </h3>
-            <div className="grid grid-cols-5 gap-3">
-              {moods.map((mood) => (
-                <button
-                  key={mood.value}
-                  onClick={() => setSelectedMood(mood)}
-                  className={`p-4 rounded-xl border-2 transition-all ${
-                    selectedMood?.value === mood.value
-                      ? 'border-blue-500 bg-blue-50'
-                      : 'border-gray-200 hover:border-gray-300'
-                  }`}
-                >
-                  <div className="text-3xl mb-2">{mood.emoji}</div>
-                  <div className="text-xs text-gray-600">{mood.label}</div>
-                </button>
-              ))}
-            </div>
-          </div>
+          {/* Content */}
+          <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+            {/* Mood Selection */}
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>
+                Selecione seu humor:
+              </Text>
+              <View style={styles.moodsGrid}>
+                {moods.map((mood) => (
+                  <TouchableOpacity
+                    key={mood.value}
+                    onPress={() => setSelectedMood(mood)}
+                    style={[
+                      styles.moodButton,
+                      selectedMood?.value === mood.value && styles.moodButtonSelected
+                    ]}
+                  >
+                    <Text style={styles.moodEmoji}>{mood.emoji}</Text>
+                    <Text style={[
+                      styles.moodLabel,
+                      selectedMood?.value === mood.value && styles.moodLabelSelected
+                    ]}>
+                      {mood.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
 
-          {/* Activities */}
-          <div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">
-              O que você fez hoje?
-            </h3>
-            <div className="grid grid-cols-4 gap-3">
-              {activityOptions.map((activity) => (
-                <button
-                  key={activity.id}
-                  onClick={() => handleActivityToggle(activity.id)}
-                  className={`p-3 rounded-lg border-2 transition-all ${
-                    activities.includes(activity.id)
-                      ? 'border-blue-500 bg-blue-50'
-                      : 'border-gray-200 hover:border-gray-300'
-                  }`}
-                >
-                  <div className="text-2xl mb-1">{activity.icon}</div>
-                  <div className="text-xs text-gray-600">{activity.label}</div>
-                </button>
-              ))}
-            </div>
-          </div>
+            {/* Activities */}
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>
+                O que você fez hoje?
+              </Text>
+              <View style={styles.activitiesGrid}>
+                {activityOptions.map((activity) => (
+                  <TouchableOpacity
+                    key={activity.id}
+                    onPress={() => handleActivityToggle(activity.id)}
+                    style={[
+                      styles.activityButton,
+                      activities.includes(activity.id) && styles.activityButtonSelected
+                    ]}
+                  >
+                    <Text style={styles.activityIcon}>{activity.icon}</Text>
+                    <Text style={[
+                      styles.activityLabel,
+                      activities.includes(activity.id) && styles.activityLabelSelected
+                    ]}>
+                      {activity.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
 
-          {/* Note */}
-          <div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">
-              Alguma observação? (opcional)
-            </h3>
-            <textarea
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="Como foi seu dia? O que te fez sentir assim?"
-              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
-              rows={3}
-            />
-          </div>
-        </div>
+            {/* Note */}
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>
+                Alguma observação? (opcional)
+              </Text>
+              <TextInput
+                value={note}
+                onChangeText={setNote}
+                placeholder="Como foi seu dia? O que te fez sentir assim?"
+                style={styles.textInput}
+                multiline
+                numberOfLines={3}
+                textAlignVertical="top"
+              />
+            </View>
+          </ScrollView>
 
-        {/* Footer */}
-        <div className="p-6 border-t border-gray-100">
-          <div className="flex space-x-3">
-            <button
-              onClick={onClose}
-              className="flex-1 px-4 py-2 text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
-            >
-              Cancelar
-            </button>
-            <button
-              onClick={handleSubmit}
-              disabled={!selectedMood || isSubmitting}
-              className="flex-1 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
-              {isSubmitting ? (
-                <div className="flex items-center justify-center">
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                  Salvando...
-                </div>
-              ) : (
-                'Salvar'
-              )}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+          {/* Footer */}
+          <View style={styles.footer}>
+            <View style={styles.buttonContainer}>
+              <TouchableOpacity
+                onPress={onClose}
+                style={styles.cancelButton}
+              >
+                <Text style={styles.cancelButtonText}>Cancelar</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={handleSubmit}
+                disabled={!selectedMood || isSubmitting}
+                style={[
+                  styles.submitButton,
+                  (!selectedMood || isSubmitting) && styles.submitButtonDisabled
+                ]}
+              >
+                {isSubmitting ? (
+                  <View style={styles.loadingContainer}>
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                    <Text style={styles.loadingText}>Salvando...</Text>
+                  </View>
+                ) : (
+                  <Text style={styles.submitButtonText}>Salvar</Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </View>
+    </Modal>
   );
 };
+
+const styles = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 16,
+  },
+  modalContainer: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 10,
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 20,
+    elevation: 10,
+    maxWidth: 400,
+    width: '100%',
+    maxHeight: '90%',
+  },
+  header: {
+    padding: 24,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F3F4F6',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#1F2937',
+    flex: 1,
+    marginRight: 16,
+  },
+  closeButton: {
+    width: 24,
+    height: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  closeButtonText: {
+    fontSize: 18,
+    color: '#9CA3AF',
+  },
+  content: {
+    padding: 24,
+  },
+  section: {
+    marginBottom: 24,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#1F2937',
+    marginBottom: 16,
+  },
+  moodsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  moodButton: {
+    flex: 1,
+    minWidth: 60,
+    padding: 16,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: '#E5E7EB',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+  },
+  moodButtonSelected: {
+    borderColor: '#3B82F6',
+    backgroundColor: '#EBF8FF',
+  },
+  moodEmoji: {
+    fontSize: 24,
+    marginBottom: 8,
+  },
+  moodLabel: {
+    fontSize: 12,
+    color: '#6B7280',
+    textAlign: 'center',
+  },
+  moodLabelSelected: {
+    color: '#1E40AF',
+  },
+  activitiesGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  activityButton: {
+    flex: 1,
+    minWidth: 70,
+    padding: 12,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: '#E5E7EB',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+  },
+  activityButtonSelected: {
+    borderColor: '#3B82F6',
+    backgroundColor: '#EBF8FF',
+  },
+  activityIcon: {
+    fontSize: 20,
+    marginBottom: 4,
+  },
+  activityLabel: {
+    fontSize: 10,
+    color: '#6B7280',
+    textAlign: 'center',
+  },
+  activityLabelSelected: {
+    color: '#1E40AF',
+  },
+  textInput: {
+    width: '100%',
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#D1D5DB',
+    borderRadius: 8,
+    backgroundColor: '#FFFFFF',
+    color: '#1F2937',
+    minHeight: 80,
+  },
+  footer: {
+    padding: 24,
+    borderTopWidth: 1,
+    borderTopColor: '#F3F4F6',
+  },
+  buttonContainer: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  cancelButton: {
+    flex: 1,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    backgroundColor: '#F3F4F6',
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  cancelButtonText: {
+    color: '#374151',
+    fontSize: 16,
+    fontWeight: '500',
+  },
+  submitButton: {
+    flex: 1,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    backgroundColor: '#3B82F6',
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  submitButtonDisabled: {
+    opacity: 0.5,
+  },
+  submitButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '500',
+  },
+  loadingContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  loadingText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '500',
+    marginLeft: 8,
+  },
+});
 
 export default MoodModal;

@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import authService from '../services/authService';
 
 const AuthContext = createContext();
 
@@ -66,103 +67,78 @@ export const AuthProvider = ({ children }) => {
 
   // Check if user is logged in on app start
   useEffect(() => {
-    const savedUser = localStorage.getItem('lumii_user');
-    if (savedUser) {
+    const checkAuth = async () => {
       try {
-        const userData = JSON.parse(savedUser);
-        setUser(userData);
-        setIsAuthenticated(true);
+        if (await authService.isAuthenticated()) {
+          const result = await authService.verifyToken();
+          if (result.success) {
+            setUser(result.user);
+            setIsAuthenticated(true);
+          }
+        }
       } catch (error) {
-        console.error('Erro ao carregar usuário salvo:', error);
-        localStorage.removeItem('lumii_user');
+        console.error('Erro ao verificar autenticação:', error);
+        await authService.logout();
+      } finally {
+        setLoading(false);
       }
-    }
-    setLoading(false);
+    };
+
+    checkAuth();
   }, []);
 
   const login = async (email, password) => {
     try {
-      // Simulate API delay
-      await new Promise(resolve => setTimeout(resolve, 500));
+      const result = await authService.login(email, password);
       
-      // Find user in mock data
-      const foundUser = mockUsers.find(u => 
-        u.email === email && u.password === password && u.isActive
-      );
-
-      if (!foundUser) {
-        throw new Error('Email ou senha incorretos');
+      if (result.success) {
+        setUser(result.user);
+        setIsAuthenticated(true);
+        return result;
+      } else {
+        throw new Error('Erro no login');
       }
-
-      // Remove password from user object
-      const { password: _, ...userWithoutPassword } = foundUser;
-      
-      // Save to localStorage
-      localStorage.setItem('lumii_user', JSON.stringify(userWithoutPassword));
-      
-      setUser(userWithoutPassword);
-      setIsAuthenticated(true);
-      
-      return { success: true, user: userWithoutPassword };
     } catch (error) {
+      console.error('Erro no login:', error);
       throw error;
     }
   };
 
   const register = async (userData) => {
     try {
-      // Simulate API delay
-      await new Promise(resolve => setTimeout(resolve, 500));
+      const result = await authService.register(userData);
       
-      // Check if email already exists
-      const existingUser = mockUsers.find(u => u.email === userData.email);
-      if (existingUser) {
-        throw new Error('Email já está em uso');
+      if (result.success) {
+        setUser(result.user);
+        setIsAuthenticated(true);
+        return result;
+      } else {
+        throw new Error('Erro no registro');
       }
-
-      // Create new user
-      const newUser = {
-        id: `user-${Date.now()}`,
-        name: userData.name,
-        email: userData.email,
-        password: userData.password,
-        role: 'user',
-        isActive: true,
-        createdAt: new Date(),
-        stats: {
-          totalEntries: 0,
-          currentStreak: 0,
-          longestStreak: 0,
-          averageMood: 0,
-          totalExercises: 0
-        }
-      };
-
-      // Remove password from user object
-      const { password: _, ...userWithoutPassword } = newUser;
-      
-      // Save to localStorage
-      localStorage.setItem('lumii_user', JSON.stringify(userWithoutPassword));
-      
-      setUser(userWithoutPassword);
-      setIsAuthenticated(true);
-      
-      return { success: true, user: userWithoutPassword };
     } catch (error) {
+      console.error('Erro no registro:', error);
       throw error;
     }
   };
 
-  const logout = () => {
-    localStorage.removeItem('lumii_user');
-    setUser(null);
-    setIsAuthenticated(false);
+  const logout = async () => {
+    try {
+      await authService.logout();
+      setUser(null);
+      setIsAuthenticated(false);
+    } catch (error) {
+      console.error('Erro no logout:', error);
+    }
   };
 
-  const updateUser = (updates) => {
-    const updatedUser = { ...user, ...updates };
-    localStorage.setItem('lumii_user', JSON.stringify(updatedUser));
-    setUser(updatedUser);
+  const updateUserProfile = async (userData) => {
+    try {
+      await authService.updateUser(userData);
+      setUser(userData);
+    } catch (error) {
+      console.error('Erro ao atualizar perfil:', error);
+      throw error;
+    }
   };
 
   const value = {
@@ -172,8 +148,9 @@ export const AuthProvider = ({ children }) => {
     login,
     register,
     logout,
-    updateUser,
-    mockUsers // For testing purposes
+    updateUserProfile,
+    updateUser: updateUserProfile,
+    mockUsers
   };
 
   return (

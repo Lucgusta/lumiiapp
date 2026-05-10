@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { View, Text, StyleSheet } from 'react-native';
 import { getStorageData } from '../utils/storage';
 
 export default function StatsCard({ stats }) {
@@ -28,53 +29,118 @@ export default function StatsCard({ stats }) {
       label: 'Registros',
       value: displayStats.totalEntries,
       icon: '📝',
-      color: 'text-blue-500'
+      color: '#3B82F6'
     },
     {
       label: 'Sequência',
       value: `${displayStats.currentStreak} dias`,
       icon: '🔥',
-      color: 'text-orange-500'
+      color: '#F97316'
     },
     {
       label: 'Humor Médio',
       value: displayStats.averageMood > 0 ? `${displayStats.averageMood.toFixed(1)}/3` : 'N/A',
       icon: '😊',
-      color: 'text-green-500'
+      color: '#10B981'
     },
     {
       label: 'Exercícios',
       value: displayStats.totalExercises,
       icon: '🧘',
-      color: 'text-purple-500'
+      color: '#8B5CF6'
     }
   ];
 
   return (
-    <div className="bg-surface rounded-lg p-6 shadow-sm border border-gray-100">
-      <h3 className="text-lg font-semibold mb-4 text-text-primary">Suas Estatísticas</h3>
-      
-      <div className="grid grid-cols-2 gap-4">
+    <View style={styles.container}>
+      <Text style={styles.title}>Suas Estatísticas</Text>
+      <View style={styles.statsGrid}>
         {statItems.map((item, idx) => (
-          <div key={idx} className="text-center p-4 bg-gray-50 rounded-lg">
-            <div className={`text-2xl mb-2 ${item.color}`}>
-              {item.icon}
-            </div>
-            <div className="text-xl font-bold text-text-primary mb-1">
-              {item.value}
-            </div>
-            <div className="text-xs text-text-secondary">
-              {item.label}
-            </div>
-          </div>
+          <View key={idx} style={styles.statItem}>
+            <Text style={[styles.statIcon, { color: item.color }]}>{item.icon}</Text>
+            <Text style={styles.statValue}>{item.value}</Text>
+            <Text style={styles.statLabel}>{item.label}</Text>
+          </View>
         ))}
-      </div>
-
-      <div className="mt-4 text-center">
-        <p className="text-sm text-text-secondary">
-          Continue usando o app para ver mais estatísticas!
-        </p>
-      </div>
-    </div>
+      </View>
+      <View style={styles.footer}>
+        <Text style={styles.footerText}>Continue usando o app para ver mais estatísticas!</Text>
+      </View>
+    </View>
   );
-} 
+}
+
+const styles = StyleSheet.create({
+  container: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 24,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 3,
+    borderWidth: 1,
+    borderColor: '#F3F4F6',
+    maxWidth: 600,
+    alignSelf: 'center',
+    width: '100%',
+  },
+  title: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#1F2937',
+    textAlign: 'center',
+    marginBottom: 16,
+    letterSpacing: -0.5,
+  },
+  statsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 16,
+  },
+  statItem: {
+    flex: 1,
+    minWidth: 80,
+    alignItems: 'center',
+    padding: 16,
+    backgroundColor: '#F9FAFB',
+    borderRadius: 12,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 1,
+    },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+  statIcon: {
+    fontSize: 24,
+    marginBottom: 8,
+    textShadowColor: 'rgba(0, 0, 0, 0.1)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 2,
+  },
+  statValue: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#1F2937',
+    marginBottom: 4,
+  },
+  statLabel: {
+    fontSize: 12,
+    color: '#6B7280',
+  },
+  footer: {
+    marginTop: 16,
+    alignItems: 'center',
+  },
+  footerText: {
+    fontSize: 14,
+    color: '#6B7280',
+  },
+}); 
